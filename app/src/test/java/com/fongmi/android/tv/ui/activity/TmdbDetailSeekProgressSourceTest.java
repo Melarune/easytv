@@ -24,7 +24,7 @@ public class TmdbDetailSeekProgressSourceTest {
 
         int prepare = body.indexOf("player().preparePlayer(inlineHistoryPlayerKernel());");
         int rebind = body.indexOf("getSeekView().setProgressPlayer(player().getPlayer());", prepare);
-        int start = body.indexOf("startPlayer(getHistoryKey(), result,", prepare);
+        int start = body.indexOf("startPlayer(getPlaybackKey(), result,", prepare);
 
         assertTrue("startInlinePlayer must still prepare the remembered kernel", prepare >= 0);
         assertTrue("the inline seek view must be rebound to the rebuilt engine, otherwise the TV progress bar "

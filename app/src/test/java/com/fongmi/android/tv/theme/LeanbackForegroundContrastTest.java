@@ -105,7 +105,7 @@ public class LeanbackForegroundContrastTest {
         for (String file : new String[]{
                 "src/main/res/values/webhtv_tokens.xml",
                 "src/main/res/values/colors.xml",
-                "src/main/res/values/colors.xml"}) {
+                "src/main/res/values-television/colors.xml"}) {
             String source = readIfExists(file);
             if (source == null) continue;
             Matcher matcher = COLOR_ENTRY.matcher(withoutComments(source));
@@ -120,12 +120,17 @@ public class LeanbackForegroundContrastTest {
 
     private static void loadLayouts() throws Exception {
         if (!LAYOUTS.isEmpty()) return;
-        Path directory = root().resolve("src/main/res/layout");
-        try (var paths = Files.walk(directory)) {
-            paths.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().endsWith(".xml"))
-                    .sorted()
-                    .forEach(LAYOUTS::add);
+        // 单包化后 TV 布局在 layout-television/ 与 layout/*_tv.xml；手机/共享布局
+        // （*_phone、fragment_setting*）不在本守卫范围，与合并前只扫 leanback 一致。
+        for (String directory : new String[]{"src/main/res/layout-television", "src/main/res/layout"}) {
+            try (var paths = Files.walk(root().resolve(directory))) {
+                paths.filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().endsWith(".xml"))
+                        .filter(path -> directory.endsWith("television")
+                                || path.getFileName().toString().endsWith("_tv.xml"))
+                        .sorted()
+                        .forEach(LAYOUTS::add);
+            }
         }
     }
 
@@ -143,7 +148,7 @@ public class LeanbackForegroundContrastTest {
             if (value.startsWith("@color/")) return literalOf(value.substring("@color/".length()), seen);
         }
         // res/color/<name>.xml selectors may be the only definition.
-        for (String directory : new String[]{"src/main/res/color", "src/main/res/color"}) {
+        for (String directory : new String[]{"src/main/res/color-television", "src/main/res/color"}) {
             String source = readIfExists(directory + "/" + name + ".xml");
             if (source == null) continue;
             if (withoutComments(source).contains("?attr/")) return null;
@@ -216,7 +221,7 @@ public class LeanbackForegroundContrastTest {
     private static Surface surfaceOfDrawable(String name) {
         boolean palette = false;
         List<String> fills = new ArrayList<>();
-        for (String directory : new String[]{"src/main/res/drawable", "src/main/res/drawable"}) {
+        for (String directory : new String[]{"src/main/res/drawable-television", "src/main/res/drawable"}) {
             String source = readIfExists(directory + "/" + name + ".xml");
             if (source == null) continue;
             String body = RIPPLE_COLOR.matcher(MASK_ITEM.matcher(PADDING.matcher(STROKE.matcher(withoutComments(source))
@@ -334,7 +339,7 @@ public class LeanbackForegroundContrastTest {
             if (literal != null) fills.add(literal);
         } else if (background.startsWith("@drawable/")) {
             String name = background.substring("@drawable/".length());
-            for (String directory : new String[]{"src/main/res/drawable", "src/main/res/drawable"}) {
+            for (String directory : new String[]{"src/main/res/drawable-television", "src/main/res/drawable"}) {
                 String source = readIfExists(directory + "/" + name + ".xml");
                 if (source == null) continue;
                 String body = RIPPLE_COLOR.matcher(MASK_ITEM.matcher(PADDING.matcher(STROKE.matcher(withoutComments(source))
@@ -430,7 +435,7 @@ public class LeanbackForegroundContrastTest {
 
     private static double lightestFill(String drawable) {
         double darkest = Double.MAX_VALUE;
-        for (String directory : new String[]{"src/main/res/drawable", "src/main/res/drawable"}) {
+        for (String directory : new String[]{"src/main/res/drawable-television", "src/main/res/drawable"}) {
             String source = readIfExists(directory + "/" + drawable + ".xml");
             if (source == null) continue;
             String body = RIPPLE_COLOR.matcher(MASK_ITEM.matcher(PADDING.matcher(STROKE.matcher(withoutComments(source))

@@ -191,7 +191,7 @@ public class PlaybackOwnershipSourceTest {
         assertTrue("mobile switch callbacks must use the captured request context",
                 mobile.contains("isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)"));
         assertTrue("mobile decode failures must not clear a newer request",
-                mobile.contains("if (!isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;"));
+                mobile.contains("|| !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;"));
         assertTrue("leanback switch callbacks must use the captured request context",
                 leanback.contains("isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)"));
         assertTrue("leanback failures must not clear a newer request",
@@ -308,7 +308,7 @@ public class PlaybackOwnershipSourceTest {
         assertTrue("mobile switch callbacks must use the captured request context",
                 mobile.contains("isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)"));
         assertTrue("mobile switch failures must not clear a newer request",
-                mobile.contains("if (!isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;"));
+                mobile.contains("|| !isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)) return;"));
         assertTrue("leanback switch callbacks must use the captured request context",
                 leanback.contains("isCurrentPlayerContentRequest(requestId, generation, key, flag, episode)"));
         assertTrue("leanback switch failures must not clear a newer request",

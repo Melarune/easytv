@@ -26,16 +26,17 @@ public class UpdateChannelTest {
     }
 
     @Test
-    public void betaFallsBackToGithubApiWithoutCnbMirror() throws Exception {
+    public void betaFallsBackToCnbMirrorBeforeGithubApi() throws Exception {
         String source = read(findMainJavaPath().resolve(Path.of("com", "fongmi", "android", "tv", "Updater.java")));
         String method = between(source, "private Update getUpdate", "private Update getGithubStableUpdate");
 
+        int cnb = method.indexOf("Github.getCnbMirrorAsset");
         int betaApi = method.indexOf("getGithubBetaUpdate");
 
-        assertTrue("Beta must look up the GitHub Releases API after the fixed channel manifest",
-                betaApi >= 0);
-        assertFalse("The upstream CNB mirror must not remain as a beta fallback",
-                method.contains("Github.getCnbMirrorAsset"));
+        assertTrue("Beta must try the CNB mirror manifest when GitHub is unreachable", cnb >= 0);
+        assertTrue("The GitHub Releases API must stay the last beta fallback", betaApi > cnb);
+        assertTrue("A stale WebHTV manifest on the shared CNB repo must not be adopted",
+                method.contains("contains(\"easytv-\")"));
     }
 
     @Test

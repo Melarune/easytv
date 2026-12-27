@@ -74,7 +74,7 @@ public class SpeedAdjustKeyContractTest {
         assertTrue("倍速接管必须排在 PlayerControlFocusHelper.handleKey 之前，否则 UP 已被吞",
                 speed < handle);
         assertTrue("接管必须真的生效，不能被条件短路掉（例如写成 false && ...）",
-                dispatch.contains("if (dispatchSpeedAdjust(event)) return true;"));
+                dispatch.contains("if (dispatchSpeedAdjust(event)) { cancelKeySeek(); return true; }"));
         assertTrue("片头/片尾的接管必须仍在最前面，它们的上下键语义不能被倍速抢走",
                 opening > 0 && opening < speed);
     }

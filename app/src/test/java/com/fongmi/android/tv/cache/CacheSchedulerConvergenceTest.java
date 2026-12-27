@@ -4,7 +4,6 @@ import static org.junit.Assert.*;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.player.exo.MediaSourceFactory;
-import com.fongmi.android.tv.service.PlaybackService;
 import com.github.catvod.Init;
 import com.github.catvod.utils.Prefers;
 
@@ -340,7 +339,7 @@ public class CacheSchedulerConvergenceTest {
             callback = finished;
         }
     }
-    @Implements(PlaybackService.class) public static class PlayerShadow {
+    @Implements(PlaybackGate.class) public static class PlayerShadow {
         static boolean playing;
         @Implementation protected static boolean isRunning() { return playing; }
     }

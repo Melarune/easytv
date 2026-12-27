@@ -2552,7 +2552,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         // -keepclassmembernames implies allowshrinking, so reflection-only methods could still be
         // removed. The rule must be -keepclassmembers to survive R8.
         assertTrue("proguard must keep QuickSearchDialog members (not just names) for inline search reflection",
-                rules.contains("-keepclassmembers class com.fongmi.android.tv.ui.dialog.QuickSearchDialog {"));
+                rules.contains("-keepclassmembers class com.fongmi.android.tv.ui.dialog.*.QuickSearchDialog* {"));
         for (String member : List.of("create()", "show(androidx.fragment.app.FragmentActivity)", "addAll(java.util.List)",
                 "clear()", "listener(***)", "items(java.util.List)",
                 "setProgress(int, int, boolean)", "searchListener(***)", "dismissListener(***)")) {
@@ -2562,9 +2562,9 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
                 rules.contains("-keepclassmembers class * extends androidx.fragment.app.DialogFragment {")
                         && rules.contains("public void dismissAllowingStateLoss();"));
         assertTrue("proguard must keep the QuickAdapter click interface used by the inline search proxy",
-                rules.contains("-keep interface com.fongmi.android.tv.ui.adapter.QuickAdapter$OnClickListener { *; }"));
+                rules.contains("-keep interface com.fongmi.android.tv.ui.adapter.*.QuickAdapter*$OnClickListener { *; }"));
         assertTrue("proguard must keep QuickSearchDialog nested listener interfaces used by the inline search proxy",
-                rules.contains("-keep interface com.fongmi.android.tv.ui.dialog.QuickSearchDialog$* { *; }"));
+                rules.contains("-keep interface com.fongmi.android.tv.ui.dialog.*.QuickSearchDialog*$* { *; }"));
     }
     private void check__inlinePlaybackPublishesViewingRecordLifecycle() throws Exception {
         String source = readJava("com", "fongmi", "android", "tv", "ui", "activity", "TmdbDetailActivity.java");
@@ -2822,7 +2822,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         Path proguardPath = findAppModulePath().resolve("proguard-rules.pro");
         String proguard = new String(Files.readAllBytes(proguardPath), StandardCharsets.UTF_8);
         int inlineCast = source.indexOf("protected void onInlineCast()");
-        int keepRule = proguard.indexOf("-keepclassmembernames class com.fongmi.android.tv.ui.dialog.CastDialog");
+        int keepRule = proguard.indexOf("-keepclassmembers class com.fongmi.android.tv.ui.dialog.CastDialog");
 
         assertTrue(sourcePath + " is missing onInlineCast", inlineCast >= 0);
         assertTrue("inline cast reflects CastDialog.create", source.indexOf("getMethod(\"create\")", inlineCast) > inlineCast);
@@ -2835,7 +2835,7 @@ public class TmdbDetailActivityLayoutTest extends SourceTextAssertionGroup {
         assertTrue("inline cast reflects CastDialog.show", source.indexOf("getMethod(\"show\", androidx.fragment.app.FragmentActivity.class)", inlineCast) > inlineCast);
         assertTrue("release R8 must keep CastDialog method names used by inline cast reflection", keepRule >= 0);
         assertTrue("release R8 must keep CastDialog.create name", proguard.indexOf("public static com.fongmi.android.tv.ui.dialog.CastDialog create();", keepRule) > keepRule);
-        assertTrue("release R8 must keep CastDialog.history name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog history(com.fongmi.android.tv.bean.History);", keepRule) > keepRule);
+        assertTrue("release R8 must keep CastDialog.history name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog history(java.lang.String, java.lang.String);", keepRule) > keepRule);
         assertTrue("release R8 must keep CastDialog.video name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog video(com.fongmi.android.tv.bean.CastVideo);", keepRule) > keepRule);
         assertTrue("release R8 must keep CastDialog.fm name", proguard.indexOf("public com.fongmi.android.tv.ui.dialog.CastDialog fm(boolean);", keepRule) > keepRule);
         assertTrue("release R8 must keep CastDialog.show name", proguard.indexOf("public void show(androidx.fragment.app.FragmentActivity);", keepRule) > keepRule);

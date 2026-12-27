@@ -17,8 +17,9 @@ import static org.junit.Assert.assertTrue;
  * 就只刷新三个按钮文案，摘要行会继续显示改之前的目标值——用户看到的是一个已经
  * 不成立的承诺。</p>
  *
- * <p>因此 {@code chooseTotalLimit()} 的回调必须与 EXO 单项上限走同一条应用路径
- * （{@code applyPlaybackLimit()}），而不是仅重绘按钮。</p>
+ * <p>因此 {@code chooseTotalLimit()} 的回调必须走总上限收敛路径
+ * （{@code CacheScheduler.convergeNow(refresh)}），而不是仅重绘按钮；
+ * EXO 单项上限则走 {@code applyPlaybackLimit()}。</p>
  */
 public class CacheTotalLimitApplyContractTest {
 
@@ -28,18 +29,20 @@ public class CacheTotalLimitApplyContractTest {
     @Test
     public void totalLimitChangeAppliesAndRepaintsTheSummary() throws Exception {
         String body = methodBody(read(DIALOG), "private void chooseTotalLimit()");
-        assertTrue("改总上限必须落到播放缓存的应用路径",
-                body.contains("applyPlaybackLimit()"));
+        assertTrue("改总上限必须落到总上限收敛路径",
+                body.contains("CacheScheduler.get().convergeNow("));
+        assertTrue("收敛完成后必须重绘摘要行",
+                body.contains("refresh(true)"));
         assertTrue("改总上限仍要重绘上限按钮",
                 body.contains("updatePolicyButtons()"));
-        assertTrue("先落盘再应用", body.indexOf("putTotalLimitBytes") < body.indexOf("applyPlaybackLimit()"));
+        assertTrue("先落盘再应用", body.indexOf("putTotalLimitBytes") < body.indexOf("convergeNow("));
     }
 
     @Test
-    public void bothLimitEntriesShareThePlaybackApplyPath() throws Exception {
+    public void bothLimitEntriesApplyImmediately() throws Exception {
         String source = read(DIALOG);
-        assertTrue("总上限走应用路径",
-                methodBody(source, "private void chooseTotalLimit()").contains("applyPlaybackLimit()"));
+        assertTrue("总上限走收敛应用路径",
+                methodBody(source, "private void chooseTotalLimit()").contains("convergeNow("));
         assertTrue("EXO 单项上限也走同一条应用路径",
                 methodBody(source, "private void chooseLimit(CacheModuleId id)").contains("applyPlaybackLimit()"));
     }

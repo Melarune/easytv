@@ -1392,7 +1392,7 @@ public class VideoActivityLayoutTest {
         String setPlayer = methodBody(source, "private void setPlayer(Result result)", "private int danmakuTmdbId()");
         String state = methodBody(source, "protected void onStateChanged(int state)", "public void onMediaItemTransition");
         String error = methodBody(source, "protected void onError(String msg)", "protected void onReload(String msg)");
-        int startPlayer = setPlayer.indexOf("startPlayer(getHistoryKey(), result");
+        int startPlayer = setPlayer.indexOf("startPlayer(getPlaybackKey(), result");
         int markStarted = setPlayer.indexOf("mPlaybackPlayerStarted = true;");
 
         assertTrue("a new TV episode request must enter the loading state before the player result arrives",

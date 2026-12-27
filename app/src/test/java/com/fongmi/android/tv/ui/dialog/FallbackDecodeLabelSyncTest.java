@@ -49,7 +49,7 @@ public class FallbackDecodeLabelSyncTest {
         assertMethodContains(source, "protected void onPlayerRebuilt()",
                 "updateInlineButtons(", "refreshInlineControlDialog();");
         assertMethodContains(source, "private void refreshInlineControlDialog()",
-                "com.fongmi.android.tv.ui.dialog.ControlDialog", "getMethod(\"setPlayer\").invoke(fragment)");
+                "com.fongmi.android.tv.ui.dialog.phone.ControlDialogPhone", "getMethod(\"setPlayer\").invoke(fragment)");
     }
 
     /** 宿主的解码标签必须来自引擎实时值，否则弹窗抄到的仍是旧文字。 */

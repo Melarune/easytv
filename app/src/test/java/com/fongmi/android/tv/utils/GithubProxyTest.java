@@ -88,6 +88,8 @@ public class GithubProxyTest {
                 GithubProxy.config("https://ghfast.top", GithubProxy.MODE_FULL_URL, true).rewrite(url));
         assertEquals("https://github.chenc.dev/github.com/hjdhnx/easytv/releases/download/v1/app.apk",
                 GithubProxy.config("https://github.chenc.dev", GithubProxy.MODE_STRIP_SCHEME, true).rewrite(url));
+        String cnb = Github.getCnbMirrorAsset("mobile-arm64_v8a-beta.json");
+        assertEquals(cnb, GithubProxy.config("https://ghfast.top", GithubProxy.MODE_FULL_URL, true).rewrite(cnb));
     }
 
     @Test

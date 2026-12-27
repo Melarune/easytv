@@ -199,6 +199,7 @@ public class DanmakuSearchOrderTest {
     }
     @Test
     public void remoteUpFromKeywordFocusesOrderWithoutChangingSearchText() {
+        forceTvMode();
         open();
         publish(item("tencent", "尚公主", "第1集"));
         ReflectionHelpers.callInstanceMethod(dialog, "bindEvents");
@@ -210,6 +211,7 @@ public class DanmakuSearchOrderTest {
     }
     @Test
     public void remoteUpKeepsInputFocusWhenOrderIsHiddenDuringSearch() {
+        forceTvMode();
         open();
         ReflectionHelpers.callInstanceMethod(dialog, "bindEvents");
         ReflectionHelpers.callInstanceMethod(dialog, "showProgress");
@@ -218,6 +220,17 @@ public class DanmakuSearchOrderTest {
         keyword.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP));
         assertTrue(keyword.isFocused());
     }
+    /** 遥控器 UP 接管只在 TV 形态生效；Robolectric 默认非 TV，须覆写并清掉形态缓存。 */
+    private void forceTvMode() {
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        context.getSharedPreferences(context.getPackageName() + "_preferences",
+                        android.content.Context.MODE_PRIVATE).edit()
+                .putInt(com.fongmi.android.tv.device.DeviceModePolicy.OVERRIDE_KEY,
+                        com.fongmi.android.tv.device.DeviceModePolicy.OVERRIDE_TV).commit();
+        ReflectionHelpers.setField(com.fongmi.android.tv.device.DeviceModePolicy.current(), "resolved", null);
+        assertTrue(com.fongmi.android.tv.device.DeviceModePolicy.current().isTv());
+    }
+
     private Danmaku item(String source, String title, String episode) {
         Danmaku item = Danmaku.from("https://example.com/" + source + "/" + title + "/" + episode);
         item.setName(title + "(2026)【电视剧】 from " + source + " - " + episode);

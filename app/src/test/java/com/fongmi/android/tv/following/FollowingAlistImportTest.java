@@ -54,19 +54,14 @@ public class FollowingAlistImportTest {
     }
 
     @Test
-    public void serverlessNormalizersPreserveFollowOption() throws Exception {
-        String[] files = {
-                "serverless/webhtv-remote-rust/src/main.rs",
-                "serverless/webhtv-remote-deno/relay.js",
-                "serverless/webhtv-remote-cloudflare/src/relay.js",
-                "serverless/webhtv-remote-vercel/api/relay.js",
-                "serverless/webhtv-remote-go/main.go"
-        };
-        for (String file : files) {
-            Path path = Path.of(file);
-            if (!Files.exists(path)) path = Path.of("..").resolve(file);
-            String source = Files.readString(path, StandardCharsets.UTF_8);
-            assertTrue(file + " must normalize follow", source.contains("follow"));
-        }
+    public void syncOptionsPreserveFollowOption() throws Exception {
+        // serverless relay 不在本仓（快照亦无）；仓内契约是同步选项保留 follow 字段，
+        // 否则追更数据不会随同步带走。
+        Path path = Path.of("app/src/main/java/com/fongmi/android/tv/bean/SyncOptions.java");
+        if (!Files.exists(path)) path = Path.of("..").resolve(path);
+        String source = Files.readString(path, StandardCharsets.UTF_8);
+        assertTrue(source.contains("@SerializedName(\"follow\")"));
+        assertTrue(source.contains("public boolean isFollow()"));
+        assertTrue(source.contains("public SyncOptions follow(boolean follow)"));
     }
 }

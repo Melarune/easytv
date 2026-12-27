@@ -26,7 +26,7 @@ public class CrashActivityIsolationTest {
         assertTrue(resources.indexOf("if (crashPageProcess)") < resources.indexOf("Setting.getLanguage()"));
         assertTrue("only the crash page process may skip the language override",
                 attach.contains("crashPageProcess = errorProcess"));
-        String create = section(app, "public void onCreate()", "private void warmSubtitleProviders");
+        String create = section(app, "public void onCreate()", "private void warmDeviceIdentity");
         assertTrue(create.indexOf("if (lightweightProcess) return") < create.indexOf("PlaybackMemoryMonitor.process().initialize"));
     }
 
@@ -93,7 +93,9 @@ public class CrashActivityIsolationTest {
 
     private static String section(String source, String start, String end) {
         int begin = source.indexOf(start);
-        return source.substring(begin, source.indexOf(end, begin));
+        int finish = begin < 0 ? -1 : source.indexOf(end, begin);
+        assertTrue("missing section " + start + " .. " + end, begin >= 0 && finish > begin);
+        return source.substring(begin, finish);
     }
 
     private static Path root() {

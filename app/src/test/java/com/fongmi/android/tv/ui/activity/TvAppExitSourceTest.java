@@ -92,7 +92,7 @@ public class TvAppExitSourceTest {
         String app = read("main", "java", "com", "fongmi", "android", "tv", "App.java");
         String syncer = read("main", "java", "com", "fongmi", "android", "tv", "playback", "PlaybackRemoteSyncer.java");
 
-        assertTrue(app.contains("public static void resumeBackgroundServices() {\n        removeCallbacks(get().backgroundServicesStarter);"));
+        assertTrue(app.contains("public static void resumeBackgroundServices() {\n        if (com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) return;\n        removeCallbacks(get().backgroundServicesStarter);"));
         assertTrue(syncer.contains("private static volatile boolean started;"));
     }
     @Test

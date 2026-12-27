@@ -330,7 +330,7 @@ public class PlayerPlaybackRegressionSourceTest {
         assertTrue("mobile startup must calculate the history position before dispatching the first player start",
                 setPlayer >= 0 && setPlayerEnd > setPlayer
                         && mobile.indexOf("mInitialPlaybackPosition = resolveInitialPlaybackPosition();", setPlayer) > setPlayer
-                        && mobile.indexOf("startPlayer(getHistoryKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata(), mInitialPlaybackPosition);", setPlayer) > setPlayer);
+                        && mobile.indexOf("startPlayer(getPlaybackKey(), result, isUseParse(), getSite().getTimeout(), buildMetadata(), mInitialPlaybackPosition);", setPlayer) > setPlayer);
         assertTrue("onPrepare must keep the existing position setup hook",
                 onPrepare >= 0 && mobile.indexOf("setPosition();", onPrepare) > onPrepare);
         assertTrue("mobile position restoration must consume the initial position instead of seeking to it again",
