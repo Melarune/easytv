@@ -43,6 +43,7 @@ import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.utils.PreviousProcessExitLogger;
 import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.WebViewDataDirectoryGuard;
+import com.fongmi.android.tv.vpm.VpmHost;
 import com.fongmi.hook.Hook;
 import com.github.catvod.crawler.DebugLogStore;
 import com.github.catvod.crawler.SpiderDebug;
@@ -345,6 +346,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Notify.createChannel();
         ProxySetting.apply();
         registerActivityLifecycleCallbacks(this);
+        // VPM 扩展模块宿主：只主动装载启用且声明 lifecycle 的模块，装载在后台串行派发。
+        VpmHost.init(this);
         registerContentHandlers();
         resumeBackgroundServices();
         warmDeviceIdentity();
@@ -394,6 +397,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     @Override
     public void onTrimMemory(int level) {
+        VpmHost.onTrimMemory(level);
         if (!lightweightProcess && !com.fongmi.android.tv.playback.origin.OriginSessionBootstrap.isWorker()) PlaybackMemoryMonitor.process().onTrimMemory(level);
         super.onTrimMemory(level);
     }
@@ -570,10 +574,12 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     public void onActivityStarted(@NonNull Activity activity) {
         foregroundActivities++;
+        VpmHost.onActivityStarted();
     }
 
     @Override
     public void onActivityStopped(@NonNull Activity activity) {
         foregroundActivities = Math.max(0, foregroundActivities - 1);
+        VpmHost.onActivityStopped();
     }
 }

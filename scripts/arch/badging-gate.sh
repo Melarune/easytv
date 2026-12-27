@@ -165,6 +165,9 @@ REQUIRED_ACTIVITIES=(
   "com.fongmi.android.tv.ui.activity.LiveActivityPhone"
   "com.fongmi.android.tv.ui.activity.VideoActivityTv"
   "com.fongmi.android.tv.ui.activity.VideoActivityPhone"
+  # VPM 扩展模块宿主（阶段1）：管理页与独立页面容器，漏注册则入口点击即崩。
+  "com.fongmi.android.tv.ui.activity.VpmManagerActivity"
+  "com.fongmi.android.tv.ui.activity.VpmPageActivity"
 )
 
 for apk in "${apks[@]}"; do

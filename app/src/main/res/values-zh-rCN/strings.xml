@@ -3047,6 +3047,36 @@
         <item>六</item>
     </string-array>
     <string name="setting_plugin_manager">插件管理</string>
+    <string name="setting_vpm_manager">扩展模块</string>
+    <string name="vpm_manager_entry_count">%1$d 个模块</string>
+    <string name="vpm_sdk_info">宿主支持 VPM SDK %1$d–%2$d · 当前进程 %3$s</string>
+    <string name="vpm_install">安装 .vpm 模块</string>
+    <string name="vpm_empty">还没有扩展模块，安装一个已签名的 .vpm 包开始使用。</string>
+    <string name="vpm_open">打开</string>
+    <string name="vpm_enable">启用</string>
+    <string name="vpm_disable">停用</string>
+    <string name="vpm_uninstall">卸载</string>
+    <string name="vpm_back">返回</string>
+    <string name="vpm_enabled">已启用</string>
+    <string name="vpm_disabled">已停用</string>
+    <string name="vpm_meta">v%1$s · %2$s · SDK %3$d · %4$s</string>
+    <string name="vpm_publisher">发布者 %1$s</string>
+    <string name="vpm_trust_title">信任此模块？</string>
+    <string name="vpm_trust_message">%1$s v%2$s\n类型：%3$s\n开发者：%4$s\n发布者指纹：\n%5$s\n\n模块以受信任的同进程代码运行，请只安装可信来源的包。</string>
+    <string name="vpm_update_title">更新模块？</string>
+    <string name="vpm_update_message">%1$s 将从 v%2$s 更新到 v%3$s，发布者已核验。</string>
+    <string name="vpm_install_ok">已安装：%1$s</string>
+    <string name="vpm_install_failed">安装失败：%1$s</string>
+    <string name="vpm_already_installed">该版本已经安装</string>
+    <string name="vpm_pick_failed">无法读取所选文件</string>
+    <string name="vpm_uninstall_title">卸载 %1$s？</string>
+    <string name="vpm_uninstall_message">模块将被停用并移除，请选择是否保留其数据。</string>
+    <string name="vpm_uninstall_keep_data">保留数据</string>
+    <string name="vpm_uninstall_delete_data">删除数据</string>
+    <string name="vpm_uninstall_ok">已卸载：%1$s</string>
+    <string name="vpm_loading">正在加载模块…</string>
+    <string name="vpm_open_failed">无法打开模块：%1$s</string>
+    <string name="vpm_no_page">该模块没有可打开的页面</string>
     <string name="plugin_manager_entry_count">%1$d 个插件</string>
     <string name="plugin_manager_import">导入插件包</string>
     <string name="plugin_manager_reload">重新加载</string>

@@ -3055,6 +3055,36 @@
         <item>Saturday</item>
     </string-array>
     <string name="setting_plugin_manager">Plugin manager</string>
+    <string name="setting_vpm_manager">Extension modules</string>
+    <string name="vpm_manager_entry_count">%1$d module(s)</string>
+    <string name="vpm_sdk_info">Host supports VPM SDK %1$d–%2$d · Process ABI %3$s</string>
+    <string name="vpm_install">Install .vpm module</string>
+    <string name="vpm_empty">No extension modules yet. Install a signed .vpm package to get started.</string>
+    <string name="vpm_open">Open</string>
+    <string name="vpm_enable">Enable</string>
+    <string name="vpm_disable">Disable</string>
+    <string name="vpm_uninstall">Uninstall</string>
+    <string name="vpm_back">Back</string>
+    <string name="vpm_enabled">Enabled</string>
+    <string name="vpm_disabled">Disabled</string>
+    <string name="vpm_meta">v%1$s · %2$s · SDK %3$d · %4$s</string>
+    <string name="vpm_publisher">Publisher %1$s</string>
+    <string name="vpm_trust_title">Trust this module?</string>
+    <string name="vpm_trust_message">%1$s v%2$s\nKind: %3$s\nDeveloper: %4$s\nPublisher fingerprint:\n%5$s\n\nModules run as trusted in-process code. Only install packages from sources you trust.</string>
+    <string name="vpm_update_title">Update module?</string>
+    <string name="vpm_update_message">%1$s will update from v%2$s to v%3$s. Publisher verified.</string>
+    <string name="vpm_install_ok">Installed: %1$s</string>
+    <string name="vpm_install_failed">Install failed: %1$s</string>
+    <string name="vpm_already_installed">This exact version is already installed</string>
+    <string name="vpm_pick_failed">Could not read the selected file</string>
+    <string name="vpm_uninstall_title">Uninstall %1$s?</string>
+    <string name="vpm_uninstall_message">The module will be disabled and removed. Choose whether to keep its data.</string>
+    <string name="vpm_uninstall_keep_data">Keep data</string>
+    <string name="vpm_uninstall_delete_data">Delete data</string>
+    <string name="vpm_uninstall_ok">Uninstalled: %1$s</string>
+    <string name="vpm_loading">Loading module…</string>
+    <string name="vpm_open_failed">Could not open module: %1$s</string>
+    <string name="vpm_no_page">This module does not provide an openable page</string>
     <string name="plugin_manager_entry_count">%1$d plugin(s)</string>
     <string name="plugin_manager_import">Import package</string>
     <string name="plugin_manager_reload">Reload</string>

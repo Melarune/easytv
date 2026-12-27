@@ -555,6 +555,18 @@
             android:screenOrientation="fullUser"
             />
         <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
+            android:exported="false"
+            android:name=".ui.activity.VpmManagerActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden"
+            android:exported="false"
+            android:name=".ui.activity.VpmPageActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.PushActivity"
             android:screenOrientation="sensorLandscape"

@@ -33,6 +33,8 @@ import com.fongmi.android.tv.setting.SiteNameStore;
 import com.fongmi.android.tv.ui.activity.FileActivity;
 import com.fongmi.android.tv.ui.activity.HomeActivityPhone;
 import com.fongmi.android.tv.ui.activity.PluginManagerActivity;
+import com.fongmi.android.tv.ui.activity.VpmManagerActivity;
+import com.fongmi.android.tv.vpm.VpmHost;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.AudioSourceDialog;
 import com.fongmi.android.tv.ui.dialog.ComicSourceDialog;
@@ -130,6 +132,7 @@ public class SettingEnhanceFragment extends BaseFragment {
         mBinding.loginState.setOnClickListener(view -> LoginStateLearnDialog.show(this, this::setText));
         mBinding.oneKeySync.setOnClickListener(v -> OneKeySyncDialog.create().show(requireActivity()));
         mBinding.pluginManager.setOnClickListener(view -> PluginManagerActivity.start(requireActivity()));
+        mBinding.vpmManager.setOnClickListener(view -> VpmManagerActivity.start(requireActivity()));
     }
 
     private void reorderItems() {
@@ -159,7 +162,8 @@ public class SettingEnhanceFragment extends BaseFragment {
                 mBinding.siteHealthSort,
                 mBinding.debugLog,
                 mBinding.playbackWebhook,
-                mBinding.pluginManager
+                mBinding.pluginManager,
+                mBinding.vpmManager
         };
         for (View view : order) parent.removeView(view);
         for (View view : order) parent.addView(view);
@@ -188,6 +192,7 @@ public class SettingEnhanceFragment extends BaseFragment {
         safeSet("remoteTrust", mBinding.remoteTrustText, () -> RemoteStore.summary(requireContext()));
         safeSet("gitCloud", mBinding.gitCloudText, () -> getString(R.string.git_cloud_account_count, GitCloudAccountStore.list().size()));
         safeSet("pluginManager", mBinding.pluginManagerText, () -> getString(R.string.plugin_manager_entry_count, PluginSourceConfig.get().entries().size()));
+        safeSet("vpmManager", mBinding.vpmManagerText, () -> getString(R.string.vpm_manager_entry_count, VpmHost.count()));
         setShellProxyText();
         setCustomCspText();
         safeSet("loginState", mBinding.loginStateText, () -> {

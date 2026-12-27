@@ -75,6 +75,7 @@ Robolectric（`testImplementation 'org.robolectric:robolectric:4.16'`）支撑�
 
 - `api/` —— `SiteApi`/`LiveApi`/`CatSource`/`CatAction`：已配置站点/解析与 Spider 运行时之间的粘合层。
 - `plugin/` —— WebHome “App Native SDK” 插件宿主：manifest/bundle 加载、能力注册表、运行时工厂（`QuickJsPluginRuntime`）、审计日志，以及暴露给被注入网页的悬浮窗/UI 呈现层。
+- `vpm/` —— VPM 扩展模块宿主（阶段1最小路径，与 `plugin/` 的 JS 插件体系独立）：签名 `.vpm` 包安装事务（验签/信任确认/staging 原子切换）、注册表、DEX 类加载、生命周期派发、共享任务与独立页面会话。宿主打包 `app/libs/module-sdk.jar`（SDK 12，兼容 3–12，`scripts/vpm/CheckHost.java` 在 CI 对照 `scripts/vpm/api.txt`）；`spider-api.jar` 不重复打包，Spider 契约由 `catvod` 提供。`ModuleEnvironment.supports()` 只声明已实现能力（lifecycle/lifecycle.visibility/tasks/network.events/page.toolbar/page.edgeToEdge），未接入的详情插槽、内容处理器、站源/目录、皮肤、代理/VPN 不得提前声明。入口在设置增强页「扩展模块」（`VpmManagerActivity`/`VpmPageActivity`，已注册 Manifest 与 badging-gate）。
 - `server/` —— 内置的 NanoHTTPD 服务（`Server`、`Nano`、`process/*`），提供局域网管理页、VOD/Spider HTTP API、播放历史/进度 API，以及 `proxy/*`（用于播放流和资源代理的多线程分段代理）。
 - `web/` —— WebView 侧桥接与 WebHome/WebTheme 体系：`HomeWebBridge`/`HomeWebController` 负责自定义首页，`WebTheme*` 负责 WebHome V2 manifest/能力/会话契约（对照 `webhome-devkit/schemas/webtheme-v2.schema.json` 校验）。
 - `ui/`、`setting/` —— Activity/Fragment/Presenter；设备差异按下文「设备形态」的两种方式表达。

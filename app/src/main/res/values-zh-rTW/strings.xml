@@ -2983,6 +2983,36 @@
         <item>六</item>
     </string-array>
     <string name="setting_plugin_manager">外掛管理</string>
+    <string name="setting_vpm_manager">擴充模組</string>
+    <string name="vpm_manager_entry_count">%1$d 個模組</string>
+    <string name="vpm_sdk_info">宿主支援 VPM SDK %1$d–%2$d · 目前程序 %3$s</string>
+    <string name="vpm_install">安裝 .vpm 模組</string>
+    <string name="vpm_empty">還沒有擴充模組，安裝一個已簽署的 .vpm 套件開始使用。</string>
+    <string name="vpm_open">開啟</string>
+    <string name="vpm_enable">啟用</string>
+    <string name="vpm_disable">停用</string>
+    <string name="vpm_uninstall">解除安裝</string>
+    <string name="vpm_back">返回</string>
+    <string name="vpm_enabled">已啟用</string>
+    <string name="vpm_disabled">已停用</string>
+    <string name="vpm_meta">v%1$s · %2$s · SDK %3$d · %4$s</string>
+    <string name="vpm_publisher">發布者 %1$s</string>
+    <string name="vpm_trust_title">信任此模組？</string>
+    <string name="vpm_trust_message">%1$s v%2$s\n類型：%3$s\n開發者：%4$s\n發布者指紋：\n%5$s\n\n模組以受信任的同程序程式碼執行，請只安裝可信來源的套件。</string>
+    <string name="vpm_update_title">更新模組？</string>
+    <string name="vpm_update_message">%1$s 將從 v%2$s 更新到 v%3$s，發布者已核驗。</string>
+    <string name="vpm_install_ok">已安裝：%1$s</string>
+    <string name="vpm_install_failed">安裝失敗：%1$s</string>
+    <string name="vpm_already_installed">該版本已經安裝</string>
+    <string name="vpm_pick_failed">無法讀取所選檔案</string>
+    <string name="vpm_uninstall_title">解除安裝 %1$s？</string>
+    <string name="vpm_uninstall_message">模組將被停用並移除，請選擇是否保留其資料。</string>
+    <string name="vpm_uninstall_keep_data">保留資料</string>
+    <string name="vpm_uninstall_delete_data">刪除資料</string>
+    <string name="vpm_uninstall_ok">已解除安裝：%1$s</string>
+    <string name="vpm_loading">正在載入模組…</string>
+    <string name="vpm_open_failed">無法開啟模組：%1$s</string>
+    <string name="vpm_no_page">該模組沒有可開啟的頁面</string>
     <string name="plugin_manager_entry_count">%1$d 個外掛</string>
     <string name="plugin_manager_import">匯入外掛包</string>
     <string name="plugin_manager_reload">重新載入</string>
