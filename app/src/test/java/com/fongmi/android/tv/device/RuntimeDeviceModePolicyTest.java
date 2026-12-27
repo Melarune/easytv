@@ -203,7 +203,8 @@ public class RuntimeDeviceModePolicyTest {
     @Test
     @Config(qualifiers = "sw720dp-w1280dp-h720dp")
     public void wrapTelevisionUiModeSetsTypeAndKeepsNight() {
-        setUiModeType(Configuration.UI_MODE_TYPE_TELEVISION);
+        // 用手动覆盖钉住 TV 形态：配置上下文的 UiModeManager 影子不随 createConfigurationContext 传递。
+        setOverride(DeviceModePolicy.OVERRIDE_TV);
         Configuration night = new Configuration(context.getResources().getConfiguration());
         night.uiMode = Configuration.UI_MODE_TYPE_NORMAL | Configuration.UI_MODE_NIGHT_YES;
         Context normal = context.createConfigurationContext(night);
