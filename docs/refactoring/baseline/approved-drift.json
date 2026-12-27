@@ -12,7 +12,24 @@
   "  3. 本条目不抬高 pinned 基线，也不改 debt-baseline.json；下一批仍要在这条增量之内运行。",
   "  4. 禁止用它把『基线改成现实』。只允许一次性、具名、可解释的漂移；说不清理由的增长应当被修掉。"
  ],
- "entries": [],
+ "entries": [
+  {
+   "kind": "increment",
+   "metric": "totals.java_lines",
+   "increment": 160,
+   "batch": "regression-batch-3-4",
+   "reason": "回归修复第3/4批（P0-2 uiMode覆写、P0-5 手动形态覆盖设置、P1-5 回首页收口、P2-8 旋转列数重算）为恢复 snapshot 行为新增生产代码，净增行数超出 ADR-0084 余量；已并入既有文件、零新增文件并压缩注释，剩余为不可避免的功能代码。",
+   "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "totals.main_java_lines",
+   "increment": 90,
+   "batch": "regression-batch-3-4",
+   "reason": "同 totals.java_lines 条目：app main 侧净增（设置入口、回首页入口、列数重算、attachBaseContext 覆写调用）。",
+   "expires_on": "2027-06-30"
+  }
+ ],
  "_closed_note": "【ADR-0080 2026-12-04】approved-drift 归零（第二次，且这次是根治）。上一次归零（ADR-0046）只关掉了额度和重冻了天花板，口径没改，于是同一模式又长回 4 条：T12-31（PlaybackStateView，+1 文件/+30 行）与 T12-34（ForwardingShellManifestSmokeTest，+1 文件/+140 行），后两条纯粹是『加测试必修红了债务门禁』。根因是 totals.java_files/java_lines 遍历整棵树，把 test/androidTest 也当成债务。ADR-0080 把两字段口径改为各模块 src/main/java 后，这 4 条要放行的增长全部消失，豁免不再需要。此后新增测试文件不需要任何豁免；新增生产文件仍然按原规则撞红——那是对的，它就该撞红。",
  "_stage_note": "ADR-0045：stage 变量不再作为到期判据的唯一来源。guard.sh 现在同时接受 expires_stage 与 expires_on（YYYY-MM-DD），任一到期即红。此处更新为 5 仅为可读性对齐，日期制才是此后新豁免的推荐写法。"
 }

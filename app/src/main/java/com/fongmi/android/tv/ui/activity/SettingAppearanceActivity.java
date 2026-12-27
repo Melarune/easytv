@@ -79,7 +79,6 @@ public class SettingAppearanceActivity extends BaseActivity {
     }
 
     private void setDeviceMode(View view) {
-        // 手动形态覆盖（P0-5）：自动判定判错的设备靠它纠正。判定进程内缓存，重启生效。
         int index = (Setting.getDeviceModeOverride() + 1) % deviceMode.length;
         Setting.putDeviceModeOverride(index);
         mBinding.deviceModeText.setText(deviceMode[index]);

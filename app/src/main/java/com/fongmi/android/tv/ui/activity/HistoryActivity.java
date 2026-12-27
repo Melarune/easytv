@@ -170,8 +170,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // P2-8：清单 configChanges 含 orientation 不重建，旋转后手机列数须手动重算
-        // （snapshot mobile 无 orientation 靠重建）。post 等窗口尺寸更新后再算宽高。
+        // P2-8：旋转不重建，手机列数手动重算（post 等窗口尺寸更新）。
         if (isTv() || recycler == null || mPhoneAdapter == null) return;
         recycler.post(() -> {
             if (!(recycler.getLayoutManager() instanceof GridLayoutManager manager)) return;

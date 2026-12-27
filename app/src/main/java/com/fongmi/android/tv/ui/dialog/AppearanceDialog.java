@@ -189,7 +189,6 @@ public final class AppearanceDialog extends DialogFragment {
     }
 
     private void chooseDeviceMode(String[] deviceModes) {
-        // 手动形态覆盖（P0-5）：自动判定判错的设备靠它纠正。判定进程内缓存，重启生效。
         int current = Setting.getDeviceModeOverride();
         ChoiceDialog.showSingle(this, R.string.setting_device_mode, deviceModes, current, which -> {
             if (which == current) return;
