@@ -4,7 +4,6 @@
 package com.fongmi.android.tv.vpm;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -26,6 +25,7 @@ import android.widget.Toast;
 import androidx.core.graphics.PathParser;
 
 import com.bumptech.glide.Glide;
+import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.vodplus.module.ExternalResult;
 import com.fongmi.vodplus.module.MediaCard;
 import com.fongmi.vodplus.module.ModuleEnvironment;
@@ -270,7 +270,7 @@ public final class VpmPageSession implements PageHost {
     @Override
     public void dialog(String title, View content, String action, Runnable confirm) {
         if (destroyed) return;
-        AlertDialog.Builder builder = new AlertDialog.Builder(container.activity())
+        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(container.activity())
                 .setTitle(title)
                 .setView(content);
         if (confirm == null) {
@@ -286,7 +286,7 @@ public final class VpmPageSession implements PageHost {
     @Override
     public void choose(String title, String[] items, IntConsumer result) {
         if (destroyed) return;
-        new AlertDialog.Builder(container.activity())
+        new WebHtvAlertDialogBuilder(container.activity())
                 .setTitle(title)
                 .setItems(items, (dialog, which) -> result.accept(which))
                 .show();

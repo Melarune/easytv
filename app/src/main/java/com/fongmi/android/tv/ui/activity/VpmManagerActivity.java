@@ -1,7 +1,6 @@
 package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.BitmapFactory;
@@ -24,6 +23,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.databinding.ActivityVpmManagerBinding;
+import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Util;
@@ -157,7 +157,7 @@ public class VpmManagerActivity extends BaseActivity {
             return;
         }
         VpmManifest manifest = prepared.pack.manifest;
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(this);
         byte[] icon = prepared.pack.previewIcon();
         if (icon != null) {
             ImageView image = new ImageView(this);
@@ -309,7 +309,7 @@ public class VpmManagerActivity extends BaseActivity {
     }
 
     private void confirmUninstall(VpmRegistry.Record record) {
-        new AlertDialog.Builder(this)
+        new WebHtvAlertDialogBuilder(this)
                 .setTitle(getString(R.string.vpm_uninstall_title, record.manifest.name))
                 .setMessage(R.string.vpm_uninstall_message)
                 .setPositiveButton(R.string.vpm_uninstall_delete_data,
