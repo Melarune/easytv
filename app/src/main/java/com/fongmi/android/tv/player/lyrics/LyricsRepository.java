@@ -25,6 +25,11 @@ import java.util.concurrent.TimeUnit;
 public class LyricsRepository {
 
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         com.fongmi.android.tv.cache.CacheCleanupManager.onClear("lyrics", () -> LyricsRepository.clearCache() >= 0);
     }
 

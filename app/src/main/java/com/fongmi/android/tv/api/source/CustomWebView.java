@@ -51,6 +51,11 @@ import java.util.regex.Pattern;
 
 public class CustomWebView extends WebView implements DialogInterface.OnDismissListener {
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Registered here so server.process.CatMessage does not import this WebView.
         com.fongmi.android.tv.server.ApkPushUi.installSniffer((context, pattern, url, callback) -> {
             CustomWebView view = CustomWebView.create(context).sniff(pattern)

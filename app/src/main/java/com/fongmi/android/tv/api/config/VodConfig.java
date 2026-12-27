@@ -64,7 +64,11 @@ public class VodConfig extends BaseConfig {
 
     static void ensureServer() {
         Runnable starter = serverStarter;
-        if (starter != null) starter.run();
+        if (starter == null) {
+            com.github.catvod.crawler.SpiderDebug.log("vod-config", "server starter not registered");
+            return;
+        }
+        starter.run();
     }
 
     private static final String TAG = VodConfig.class.getSimpleName();

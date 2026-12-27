@@ -42,7 +42,12 @@ public final class CacheCleanupManager {
 
     static boolean clearOwner(String owner) {
         Clearer clearer = CLEARERS.get(owner);
-        return clearer == null || clearer.clear();
+        if (clearer == null) {
+            // 未注册不能假装清成功：冷状态下这正是漏清 Exo/歌词/卡拉 OK 缓存的根因。
+            com.github.catvod.crawler.SpiderDebug.log("cache-cleanup", "clearer not registered for owner=" + owner);
+            return false;
+        }
+        return clearer.clear();
     }
 
     public static void enforceCapacity(String owner) {

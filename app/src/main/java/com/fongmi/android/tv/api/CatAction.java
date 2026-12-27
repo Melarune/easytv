@@ -118,7 +118,11 @@ public final class CatAction {
         String url = websiteUrl(key, id, pic);
         if (TextUtils.isEmpty(url)) return false;
         SpiderDebug.log("cat-action", "open settings key=%s id=%s url=%s", key, id, url);
-        if (websiteOpener != null) websiteOpener.accept(url);
+        if (websiteOpener == null) {
+            SpiderDebug.log("cat-action", "website opener not registered, url=%s", url);
+            return false;
+        }
+        websiteOpener.accept(url);
         return true;
     }
 

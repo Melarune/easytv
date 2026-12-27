@@ -162,6 +162,7 @@ public final class PluginController {
     private String showLoadingPanel(@Nullable Activity activity, @Nullable PluginHost.PluginSlot slot) {
         if (!isPanelSlot(slot)) return null;
         if (!(activity instanceof FragmentActivity fragment) || !isMainThread()) return null;
+        if (panelPort == null) com.github.catvod.crawler.SpiderDebug.log("plugin", "panel port not registered");
         return panelPort == null ? null : panelPort.showLoading(fragment, slot.slot().label(),
                 () -> presenter().focusLastClicked());
     }
@@ -231,7 +232,10 @@ public final class PluginController {
                     if (panelPort != null) panelPort.dismissLoading(fragment, token);
                     return;
                 }
-                if (panelPort == null) return;
+                if (panelPort == null) {
+                    com.github.catvod.crawler.SpiderDebug.log("plugin", "panel port not registered");
+                    return;
+                }
                 if (token == null) {
                     panelPort.show(fragment, title, html, () -> presenter().focusLastClicked());
                     return;

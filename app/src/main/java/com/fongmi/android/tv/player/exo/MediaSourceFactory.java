@@ -65,6 +65,11 @@ import okhttp3.Call;
 public class MediaSourceFactory implements MediaSource.Factory {
 
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Registered here, not called from cache.CacheCleanupManager, so cache never imports
         // player (that was a cache <-> player package cycle). See the Clearer doc there.
         com.fongmi.android.tv.cache.CacheCleanupManager.onClear("exo", MediaSourceFactory::clearCacheIfIdle);

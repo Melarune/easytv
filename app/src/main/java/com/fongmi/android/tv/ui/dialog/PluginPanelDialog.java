@@ -36,6 +36,11 @@ import com.fongmi.android.tv.device.DeviceModePolicy;
 public final class PluginPanelDialog extends BaseSideSheetDialog {
 
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Register the port from this side so plugin.PluginController does not import ui.
         com.fongmi.android.tv.plugin.PluginController.onPanelPort(
                 new com.fongmi.android.tv.plugin.PluginController.PanelPort() {

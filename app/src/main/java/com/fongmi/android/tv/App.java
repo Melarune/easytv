@@ -234,6 +234,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
         if (CrashReport.isMainProcess(base)) PreviousProcessCrashRecovery.initialize(base);
         WebViewDataDirectoryGuard.clearStaleLock(base);
         Init.set(base);
+        // 静态块自注册端口统一显式注册（主进程）：不靠注册类被偶然加载，
+        // 否则猫源动作/sniff、插件 panel、推送进度等端口冷启动恒死。
+        com.fongmi.android.tv.ui.UiPorts.install();
     }
 
     /** 仅原源 worker 在 lease open 后调用：持有私有 Context 并显式代理目录查询，绝不二次 setBaseContext。 */

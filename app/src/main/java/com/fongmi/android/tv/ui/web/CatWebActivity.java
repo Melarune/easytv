@@ -42,6 +42,11 @@ import java.io.File;
  */
 public class CatWebActivity extends AppCompatActivity {
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Registered here so server.process.CatWebview does not import this activity.
         com.fongmi.android.tv.server.ApkPushUi.installWebPageIntent(CatWebActivity::intent);
     }

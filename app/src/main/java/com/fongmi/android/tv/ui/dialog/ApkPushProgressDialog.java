@@ -22,6 +22,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public final class ApkPushProgressDialog extends BaseAlertDialog {
 
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Registered here so server.ApkUrlPush does not import a dialog class.
         com.fongmi.android.tv.server.ApkPushUi.install(new com.fongmi.android.tv.server.ApkPushUi.Opener() {
             @Override

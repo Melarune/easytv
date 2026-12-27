@@ -34,6 +34,7 @@ public final class ApkPushUi {
 
     public static android.content.Intent webPageIntent(android.content.Context context, String url) {
         WebPageIntent value = webPageIntent;
+        if (value == null) com.github.catvod.crawler.SpiderDebug.log("apk-push-ui", "web page intent port not registered");
         return value == null ? null : value.intent(context, url);
     }
 
@@ -59,6 +60,7 @@ public final class ApkPushUi {
     public static SniffSession sniff(android.content.Context context, java.util.regex.Pattern pattern,
                                      String url, com.fongmi.android.tv.impl.ParseCallback callback) {
         Sniffer value = sniffer;
+        if (value == null) com.github.catvod.crawler.SpiderDebug.log("apk-push-ui", "sniffer port not registered");
         return value == null ? null : value.start(context, pattern, url, callback);
     }
 
@@ -98,6 +100,7 @@ public final class ApkPushUi {
 
     public static Handle open(FragmentActivity activity, Runnable onCancel) {
         Opener value = opener;
+        if (value == null) com.github.catvod.crawler.SpiderDebug.log("apk-push-ui", "progress dialog port not registered");
         return value == null ? null : value.open(activity, onCancel);
     }
 

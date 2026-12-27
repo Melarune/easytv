@@ -178,7 +178,16 @@ public class HomeWebController {
         init();
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean PORT_INSTALLED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载；监听列表是追加语义，必须幂等。 */
+    public static void installPort() {
+        if (!PORT_INSTALLED.compareAndSet(false, true)) return;
         // Register the post-restore hook from this side so bean.Backup does not have to
         // import the web package (bean -> web was a bidirectional edge). See Backup's
         // onWebHomeRestored comment.

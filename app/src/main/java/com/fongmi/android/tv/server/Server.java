@@ -9,6 +9,11 @@ import com.github.catvod.utils.Util;
 public class Server {
 
     static {
+        installPort();
+    }
+
+    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    public static void installPort() {
         // Register from this side: api.config.BaseConfig only knows a Runnable, so the
         // api -> server edge disappears. See BaseConfig.onServerStart.
         com.fongmi.android.tv.api.config.VodConfig.onServerStart(() -> Server.get().start());
