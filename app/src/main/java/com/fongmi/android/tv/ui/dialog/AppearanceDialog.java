@@ -42,6 +42,7 @@ public final class AppearanceDialog extends DialogFragment {
     private MaterialTextView themeValue;
     private MaterialTextView imageSizeValue;
     private MaterialTextView languageValue;
+    private MaterialTextView deviceModeValue;
 
     /** One dialog row, kept so a theme change can re-colour it without a rebuild. */
     private record Row(LinearLayout root, MaterialTextView title, MaterialTextView summary) {
@@ -76,6 +77,8 @@ public final class AppearanceDialog extends DialogFragment {
         });
         imageSizeValue = addRow(content, R.string.setting_size, imageSizes[PlayerSetting.getSize()], this::chooseImageSize);
         languageValue = addRow(content, R.string.setting_language, languages[Setting.getLanguageIndex()], this::chooseLanguage);
+        String[] deviceModes = ResUtil.getStringArray(R.array.select_device_mode);
+        deviceModeValue = addRow(content, R.string.setting_device_mode, deviceModes[Setting.getDeviceModeOverride()], view -> chooseDeviceMode(deviceModes));
         return content;
     }
 
@@ -182,6 +185,17 @@ public final class AppearanceDialog extends DialogFragment {
             Setting.putLanguageIndex(which);
             dismissAllowingStateLoss();
             RefreshEvent.language();
+        });
+    }
+
+    private void chooseDeviceMode(String[] deviceModes) {
+        // 手动形态覆盖（P0-5）：自动判定判错的设备靠它纠正。判定进程内缓存，重启生效。
+        int current = Setting.getDeviceModeOverride();
+        ChoiceDialog.showSingle(this, R.string.setting_device_mode, deviceModes, current, which -> {
+            if (which == current) return;
+            deviceModeValue.setText(deviceModes[which]);
+            Setting.putDeviceModeOverride(which);
+            com.fongmi.android.tv.utils.Notify.show(R.string.setting_device_mode_restart);
         });
     }
 

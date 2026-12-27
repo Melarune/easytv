@@ -39,6 +39,12 @@ public class CrashActivity extends AppCompatActivity {
     private volatile Thread ackWorker;
 
     @Override
+    protected void attachBaseContext(android.content.Context newBase) {
+        // 不走 BaseActivity 的页面同样要命中 -television 资源（P0-2）。
+        super.attachBaseContext(com.fongmi.android.tv.device.DeviceModePolicy.wrapTelevisionUiMode(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = ActivityCrashBinding.inflate(getLayoutInflater());

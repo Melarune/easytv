@@ -130,7 +130,9 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     @Override
     protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
+        // 应用级资源同样要命中 -television 限定符（P0-2）：以应用 Context 建的弹窗/
+        // Toast/通知若走手机版主题，与 Activity 侧不一致。非 TV 原样返回。
+        super.attachBaseContext(DeviceModePolicy.wrapTelevisionUiMode(base));
         // Registered first: the origin worker path below and every other process kind reach the
         // three hook methods through core.AppHooks instead of App.get() (batch 2.2 close-out).
         com.fongmi.android.tv.core.AppHooks.install(new com.fongmi.android.tv.core.AppHooks.Impl() {

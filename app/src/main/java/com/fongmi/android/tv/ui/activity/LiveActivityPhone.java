@@ -428,7 +428,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         mBinding.navigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.live) return true;
             int position = item.getItemId() == R.id.setting ? 1 : 0;
-            startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(HomeActivity.EXTRA_NAV_POSITION, position));
+            HomeActivity.goHome(this, position);
             finish();
             return true;
         });
@@ -673,7 +673,7 @@ public class LiveActivityPhone extends PlaybackActivity implements CustomKeyDown
         markPlaybackExiting();
         if (service() != null) service().shutdown();
         else stopPlayback();
-        if (isTaskRoot()) startActivity(new Intent(this, HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        if (isTaskRoot()) HomeActivity.goHome(this);
         finish();
     }
 

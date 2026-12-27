@@ -1014,6 +1014,8 @@
     <string name="setting_auto">自动</string>
     <string name="setting_custom">自定义</string>
     <string name="setting_language">语言</string>
+    <string name="setting_device_mode">设备形态</string>
+    <string name="setting_device_mode_restart">设备形态已修改，重启应用后生效</string>
     <string name="setting_size">图片尺寸</string>
     <string name="setting_ui_scale">界面大小</string>
     <string name="dialog_close">关闭</string>
@@ -2018,6 +2020,12 @@
         <item>较大</item>
         <item>大</item>
         <item>特大</item>
+    </string-array>
+
+    <string-array name="select_device_mode">
+        <item>自动</item>
+        <item>电视</item>
+        <item>手机</item>
     </string-array>
 
     <string-array name="select_language">

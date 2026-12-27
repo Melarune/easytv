@@ -969,6 +969,8 @@
     <string name="setting_auto">自動</string>
     <string name="setting_custom">自訂</string>
     <string name="setting_language">語言</string>
+    <string name="setting_device_mode">裝置形態</string>
+    <string name="setting_device_mode_restart">裝置形態已修改，重新啟動應用程式後生效</string>
     <string name="setting_size">圖片尺寸</string>
     <string name="setting_ui_scale">介面大小</string>
     <string name="dialog_close">關閉</string>
@@ -1877,6 +1879,12 @@
         <item>較大</item>
         <item>大</item>
         <item>特大</item>
+    </string-array>
+
+    <string-array name="select_device_mode">
+        <item>自動</item>
+        <item>電視</item>
+        <item>手機</item>
     </string-array>
 
     <string-array name="select_language">

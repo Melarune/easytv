@@ -28,6 +28,7 @@ public class SettingAppearanceActivity extends BaseActivity {
     private ActivitySettingAppearanceBinding mBinding;
     private String[] uiScale;
     private String[] language;
+    private String[] deviceMode;
     private String[] size;
 
     public static void start(Activity activity) {
@@ -48,6 +49,7 @@ public class SettingAppearanceActivity extends BaseActivity {
     private void setText() {
         mBinding.uiScaleText.setText((uiScale = ResUtil.getStringArray(R.array.select_ui_scale))[Setting.getUiScaleIndex()]);
         mBinding.languageText.setText((language = ResUtil.getStringArray(R.array.select_language))[Setting.getLanguageIndex()]);
+        mBinding.deviceModeText.setText((deviceMode = ResUtil.getStringArray(R.array.select_device_mode))[Setting.getDeviceModeOverride()]);
         mBinding.sizeText.setText((size = ResUtil.getStringArray(R.array.select_size))[getSizeIndex()]);
         setWallText();
     }
@@ -56,6 +58,7 @@ public class SettingAppearanceActivity extends BaseActivity {
     protected void initEvent() {
         mBinding.uiScale.setOnClickListener(this::setUiScale);
         mBinding.language.setOnClickListener(this::setLanguage);
+        mBinding.deviceMode.setOnClickListener(this::setDeviceMode);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.wallHome.setOnClickListener(this::setWallDefault);
@@ -73,6 +76,14 @@ public class SettingAppearanceActivity extends BaseActivity {
         int index = (Setting.getLanguageIndex() + 1) % language.length;
         Setting.putLanguageIndex(index);
         RefreshEvent.language();
+    }
+
+    private void setDeviceMode(View view) {
+        // 手动形态覆盖（P0-5）：自动判定判错的设备靠它纠正。判定进程内缓存，重启生效。
+        int index = (Setting.getDeviceModeOverride() + 1) % deviceMode.length;
+        Setting.putDeviceModeOverride(index);
+        mBinding.deviceModeText.setText(deviceMode[index]);
+        Notify.show(R.string.setting_device_mode_restart);
     }
 
     private void setSize(View view) {

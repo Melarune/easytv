@@ -1019,6 +1019,8 @@
     <string name="setting_auto">Auto</string>
     <string name="setting_custom">Custom</string>
     <string name="setting_language">Language</string>
+    <string name="setting_device_mode">Device mode</string>
+    <string name="setting_device_mode_restart">Device mode changed. Restart the app to apply.</string>
     <string name="setting_size">Image size</string>
     <string name="setting_ui_scale">Interface size</string>
     <string name="dialog_close">Close</string>
@@ -2070,6 +2072,12 @@
         <item>Large</item>
         <item>Larger</item>
         <item>Largest</item>
+    </string-array>
+
+    <string-array name="select_device_mode">
+        <item>Auto</item>
+        <item>TV</item>
+        <item>Phone</item>
     </string-array>
 
     <string-array name="select_language">

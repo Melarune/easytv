@@ -389,6 +389,20 @@ public class Setting {
         SettingSource.current().put("incognito", incognito);
     }
 
+    /** 手动形态覆盖（P0-5）：0 自动 / 1 电视 / 2 手机，取值见 DeviceModePolicy.OVERRIDE_*。 */
+    public static int getDeviceModeOverride() {
+        int value = Prefers.getInt(DeviceModePolicy.OVERRIDE_KEY, DeviceModePolicy.OVERRIDE_AUTO);
+        return value == DeviceModePolicy.OVERRIDE_TV || value == DeviceModePolicy.OVERRIDE_PHONE
+                ? value : DeviceModePolicy.OVERRIDE_AUTO;
+    }
+
+    /** 写入覆盖值；判定进程内缓存，重启进程后生效（设置页负责提示）。 */
+    public static void putDeviceModeOverride(int value) {
+        Prefers.put(DeviceModePolicy.OVERRIDE_KEY,
+                value == DeviceModePolicy.OVERRIDE_TV || value == DeviceModePolicy.OVERRIDE_PHONE
+                        ? value : DeviceModePolicy.OVERRIDE_AUTO);
+    }
+
     public static boolean isTouchOptimized() {
         return DeviceModePolicy.current().isTv() && Prefers.getBoolean("touch_optimized");
     }

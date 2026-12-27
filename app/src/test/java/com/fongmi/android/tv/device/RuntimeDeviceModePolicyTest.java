@@ -37,6 +37,7 @@ public class RuntimeDeviceModePolicyTest {
         // mode() 经由 AppContext 取上下文；测试里显式安装，避免依赖 App 的启动时序。
         AppContext.install(context);
         setUiModeType(Configuration.UI_MODE_TYPE_NORMAL);
+        setOverride(DeviceModePolicy.OVERRIDE_AUTO);
     }
 
     private void setUiModeType(int type) {
@@ -165,6 +166,59 @@ public class RuntimeDeviceModePolicyTest {
         assertTrue(policy.isTablet());
         assertFalse(policy.isPhone());
         assertTrue(policy.wantsTouchScroll());
+    }
+
+    // ------------------------------------------------ 手动形态覆盖（P0-5）
+
+    private void setOverride(int value) {
+        context.getSharedPreferences(context.getPackageName() + "_preferences",
+                Context.MODE_PRIVATE).edit()
+                .putInt(DeviceModePolicy.OVERRIDE_KEY, value).commit();
+    }
+
+    @Test
+    @Config(qualifiers = "sw411dp-w411dp-h891dp")
+    public void manualTvOverrideBeatsTouchSignals() {
+        setOverride(DeviceModePolicy.OVERRIDE_TV);
+        assertEquals(DeviceMode.TV, DeviceModePolicy.resolve(context));
+    }
+
+    @Test
+    @Config(qualifiers = "sw411dp-w411dp-h891dp")
+    public void manualPhoneOverrideBeatsTvUiMode() {
+        setUiModeType(Configuration.UI_MODE_TYPE_TELEVISION);
+        setOverride(DeviceModePolicy.OVERRIDE_PHONE);
+        assertEquals(DeviceMode.PHONE, DeviceModePolicy.resolve(context));
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1280dp")
+    public void manualPhoneOverrideKeepsTabletSizing() {
+        setOverride(DeviceModePolicy.OVERRIDE_PHONE);
+        assertEquals(DeviceMode.TABLET, DeviceModePolicy.resolve(context));
+    }
+
+    // ------------------------------------------------ uiMode 覆写（P0-2）
+
+    @Test
+    @Config(qualifiers = "sw720dp-w1280dp-h720dp")
+    public void wrapTelevisionUiModeSetsTypeAndKeepsNight() {
+        setUiModeType(Configuration.UI_MODE_TYPE_TELEVISION);
+        Configuration night = new Configuration(context.getResources().getConfiguration());
+        night.uiMode = Configuration.UI_MODE_TYPE_NORMAL | Configuration.UI_MODE_NIGHT_YES;
+        Context normal = context.createConfigurationContext(night);
+        Context wrapped = DeviceModePolicy.wrapTelevisionUiMode(normal);
+        int uiMode = wrapped.getResources().getConfiguration().uiMode;
+        assertEquals(Configuration.UI_MODE_TYPE_TELEVISION,
+                uiMode & Configuration.UI_MODE_TYPE_MASK);
+        assertEquals(Configuration.UI_MODE_NIGHT_YES,
+                uiMode & Configuration.UI_MODE_NIGHT_MASK);
+    }
+
+    @Test
+    @Config(qualifiers = "sw411dp-w411dp-h891dp")
+    public void wrapTelevisionUiModeLeavesPhoneUntouched() {
+        assertSame(context, DeviceModePolicy.wrapTelevisionUiMode(context));
     }
 
     @Test

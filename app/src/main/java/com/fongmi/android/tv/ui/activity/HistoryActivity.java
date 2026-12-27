@@ -123,8 +123,7 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     /** 空态主按钮：回点播首页去挑一部。与收藏页/播放页的回首页写法一致。 */
     private void goHome() {
-        startActivity(new Intent(this, HomeActivity.class).addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        HomeActivity.goHome(this);
     }
 
     private void onReport() {

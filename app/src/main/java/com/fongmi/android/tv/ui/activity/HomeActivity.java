@@ -1,5 +1,7 @@
 package com.fongmi.android.tv.ui.activity;
 
+import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
@@ -65,8 +67,40 @@ public class HomeActivity extends AppCompatActivity {
      * ——原因与取舍见 {@link Util#stripResetTaskFlag}。
      */
     private void dispatchToImpl() {
-        String impl = DeviceModePolicy.current().isTv() ? TV_IMPL : PHONE_IMPL;
-        startActivity(Util.stripResetTaskFlag(new Intent(getIntent()).setClassName(this, impl)));
+        Intent intent = new Intent(getIntent()).setClassName(this, implClassName());
+        // 桌面图标/外部入口带 NEW_TASK 进壳：栈里只有真身、没有壳，转发时若不补
+        // CLEAR_TOP|SINGLE_TOP，真身 singleTop 只在栈顶复用，深层页面点图标会再叠一个
+        // 首页（P2-10）。补上后命中既有真身走 onNewIntent（两侧都处理 VIEW/SEND/SEARCH/
+        // nav_position）；冷启动栈为空时 CLEAR_TOP 无副作用。RESET_TASK 仍须剥掉（R4）。
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        }
+        startActivity(Util.stripResetTaskFlag(intent));
         finish();
+    }
+
+    private static String implClassName() {
+        return DeviceModePolicy.current().isTv() ? TV_IMPL : PHONE_IMPL;
+    }
+
+    /**
+     * 回首页统一入口（P1-5）：Intent 必须直发真身，CLEAR_TOP 才能命中栈里的首页实例；
+     * 发给壳时组件名永不入栈，CLEAR_TOP 落空、每次再叠一个新首页。
+     */
+    public static void goHome(Activity activity) {
+        activity.startActivity(homeIntent(activity,
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    /** 回首页并定位底部导航（手机直播页切换 tab 用）。 */
+    public static void goHome(Activity activity, int navPosition) {
+        activity.startActivity(homeIntent(activity,
+                Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(EXTRA_NAV_POSITION, navPosition));
+    }
+
+    private static Intent homeIntent(Context context, int flags) {
+        return new Intent().setClassName(context, implClassName()).addFlags(flags);
     }
 }

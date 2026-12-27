@@ -86,8 +86,12 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Override
     protected void attachBaseContext(Context newBase) {
+        // 先把 TV 形态的 uiMode type 位覆写为 TELEVISION（P0-2），让 -television 资源
+        // 限定符命中；语言/uiScale 包装随后叠加在覆写后的配置上，互不覆盖。
+        // 非 TV 形态 wrapTelevisionUiMode 原样返回，手机/平板不受影响。
+        Context base = DeviceModePolicy.wrapTelevisionUiMode(newBase);
         // TV 只包语言（缩放交给 autosize）；触屏还要包 uiScale。
-        super.attachBaseContext(isTv() ? Setting.wrapLanguage(newBase) : Setting.wrapDisplay(newBase));
+        super.attachBaseContext(isTv() ? Setting.wrapLanguage(base) : Setting.wrapDisplay(base));
     }
 
     @Override
