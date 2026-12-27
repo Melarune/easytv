@@ -18,6 +18,7 @@ import com.fongmi.android.tv.ui.activity.VideoDanmakuOwnershipTest.TestApp;
 import com.fongmi.android.tv.bean.Danmaku;
 import com.fongmi.android.tv.bean.DanmakuTitle;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -34,6 +35,14 @@ import java.util.List;
 @Config(sdk = 28, application = TestApp.class)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class DanmakuSearchOrderTest {
+
+    @After
+    public void restoreDeviceMode() { // 强制 TV 的偏好/缓存不还原会污染同 JVM 后续测试（AutoSize 初始化）
+        android.content.Context context = org.robolectric.RuntimeEnvironment.getApplication();
+        context.getSharedPreferences(context.getPackageName() + "_preferences", android.content.Context.MODE_PRIVATE)
+                .edit().remove(com.fongmi.android.tv.device.DeviceModePolicy.OVERRIDE_KEY).commit();
+        ReflectionHelpers.setField(com.fongmi.android.tv.device.DeviceModePolicy.current(), "resolved", null);
+    }
 
     private FragmentActivity activity;
     private DanmakuSearchDialog dialog;
