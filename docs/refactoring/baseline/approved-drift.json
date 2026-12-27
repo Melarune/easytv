@@ -28,6 +28,46 @@
    "batch": "regression-batch-3-4",
    "reason": "同 totals.java_lines 条目：app main 侧净增（设置入口、回首页入口、列数重算、attachBaseContext 覆写调用）。",
    "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "totals.java_files",
+   "increment": 1,
+   "batch": "regression-batch-5",
+   "reason": "回归修复第5批（P1-7 迁移引导新文件、P1-8 内核目录回退、P1-14 预热、P2-13 CNB兜底）恢复 snapshot 行为新增生产代码；单测清理新增源码锁断言（CNB 顺序/守卫、CNB 直连）。已精简实现，剩余为不可避免的功能与断言代码。",
+   "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "totals.java_lines",
+   "increment": 96,
+   "batch": "regression-batch-5",
+   "reason": "回归修复第5批（P1-7 迁移引导新文件、P1-8 内核目录回退、P1-14 预热、P2-13 CNB兜底）恢复 snapshot 行为新增生产代码；单测清理新增源码锁断言（CNB 顺序/守卫、CNB 直连）。已精简实现，剩余为不可避免的功能与断言代码。",
+   "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "totals.main_java_lines",
+   "increment": 100,
+   "batch": "regression-batch-5",
+   "reason": "回归修复第5批（P1-7 迁移引导新文件、P1-8 内核目录回退、P1-14 预热、P2-13 CNB兜底）恢复 snapshot 行为新增生产代码；单测清理新增源码锁断言（CNB 顺序/守卫、CNB 直连）。已精简实现，剩余为不可避免的功能与断言代码。",
+   "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "tests.source_text_locks",
+   "increment": 1,
+   "batch": "regression-batch-5",
+   "reason": "回归修复第5批（P1-7 迁移引导新文件、P1-8 内核目录回退、P1-14 预热、P2-13 CNB兜底）恢复 snapshot 行为新增生产代码；单测清理新增源码锁断言（CNB 顺序/守卫、CNB 直连）。已精简实现，剩余为不可避免的功能与断言代码。",
+   "expires_on": "2027-06-30"
+  },
+  {
+   "kind": "increment",
+   "metric": "tests.source_text_lock_cases",
+   "increment": 4,
+   "batch": "regression-batch-5",
+   "reason": "回归修复第5批（P1-7 迁移引导新文件、P1-8 内核目录回退、P1-14 预热、P2-13 CNB兜底）恢复 snapshot 行为新增生产代码；单测清理新增源码锁断言（CNB 顺序/守卫、CNB 直连）。已精简实现，剩余为不可避免的功能与断言代码。",
+   "expires_on": "2027-06-30"
   }
  ],
  "_closed_note": "【ADR-0080 2026-12-04】approved-drift 归零（第二次，且这次是根治）。上一次归零（ADR-0046）只关掉了额度和重冻了天花板，口径没改，于是同一模式又长回 4 条：T12-31（PlaybackStateView，+1 文件/+30 行）与 T12-34（ForwardingShellManifestSmokeTest，+1 文件/+140 行），后两条纯粹是『加测试必修红了债务门禁』。根因是 totals.java_files/java_lines 遍历整棵树，把 test/androidTest 也当成债务。ADR-0080 把两字段口径改为各模块 src/main/java 后，这 4 条要放行的增长全部消失，豁免不再需要。此后新增测试文件不需要任何豁免；新增生产文件仍然按原规则撞红——那是对的，它就该撞红。",
