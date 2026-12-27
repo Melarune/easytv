@@ -13,6 +13,7 @@ public final class VpmLoadedModule {
     public final VpmRegistry.Record record;
     public final ModuleEntry entry;
     final VpmEnvironment environment;
+    final ClassLoader classLoader;
     private boolean attached;
     private boolean enabledNotified;
     private boolean ready;
@@ -20,9 +21,15 @@ public final class VpmLoadedModule {
     private boolean closed;
 
     VpmLoadedModule(VpmRegistry.Record record, ModuleEntry entry, VpmEnvironment environment) {
+        this(record, entry, environment, entry.getClass().getClassLoader());
+    }
+
+    VpmLoadedModule(VpmRegistry.Record record, ModuleEntry entry, VpmEnvironment environment,
+                    ClassLoader classLoader) {
         this.record = record;
         this.entry = entry;
         this.environment = environment;
+        this.classLoader = classLoader;
     }
 
     String id() { return record.id(); }

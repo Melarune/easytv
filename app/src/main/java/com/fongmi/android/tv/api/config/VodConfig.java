@@ -212,7 +212,9 @@ public class VodConfig extends BaseConfig {
             json = com.github.catvod.utils.Path.read(file);
         } else {
             url = CatSource.isBundle(config.getUrl()) ? CatSource.serve(config.getUrl()) : UrlUtil.convert(config.getUrl());
-            json = Decoder.getJson(url, TAG);
+            json = url.startsWith("vpm://")
+                    ? com.fongmi.android.tv.vpm.VpmHost.moduleConfigJson(url)
+                    : Decoder.getJson(url, TAG);
         }
         TmdbSourceCredentialIngress.Ingress ingress = TmdbSourceCredentialIngress.extractRootAndStrip(json);
         checkJson(config, CatSource.normalize(url, Json.parse(ingress.getSanitizedJson())));
@@ -624,6 +626,7 @@ public class VodConfig extends BaseConfig {
         CustomCspSetting.Result custom = CustomCspSetting.inject(getSites());
         Site home = !custom.home().isEmpty() ? custom.home() : getSites().stream().filter(item -> item.getKey().equals(config.getHome())).findFirst().orElse(getSites().isEmpty() ? new Site() : getSites().get(0));
         setHome(config, home, false);
+        com.fongmi.android.tv.vpm.VpmHost.refreshModuleSitesPublic();
     }
 
     private void initParse(Config config, JsonObject object) {
@@ -633,6 +636,19 @@ public class VodConfig extends BaseConfig {
 
     public List<Site> getSites() {
         return sites == null ? Collections.emptyList() : sites;
+    }
+
+    /** VPM 模块站源合并：只替换 vpm: 前缀条目，不动配置站源与当前选择（被移除的当前站源回退首个）。 */
+    public synchronized void refreshModuleSites(List<Site> moduleSites) {
+        if (sites == null) sites = new ArrayList<>();
+        sites.removeIf(site -> site.getKey().startsWith("vpm:"));
+        for (Site site : moduleSites) {
+            if (sites.stream().noneMatch(item -> item.getKey().equals(site.getKey()))) sites.add(site);
+        }
+        if (home != null && sites.stream().noneMatch(item -> item.getKey().equals(home.getKey()))) {
+            home = sites.isEmpty() ? null : sites.get(0);
+            if (home != null) home.setSelected(true);
+        }
     }
 
     private void setSites(List<Site> sites) {

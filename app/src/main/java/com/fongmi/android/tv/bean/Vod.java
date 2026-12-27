@@ -69,6 +69,12 @@ public class Vod implements Parcelable, Diffable<Vod> {
     private String vodTag;
     @SerializedName("action")
     private String action;
+    @SerializedName("vod_player")
+    private String vodPlayer;
+    @SerializedName("vod_mime")
+    private String vodMime;
+    @SerializedName("vod_extra")
+    private com.google.gson.JsonElement vodExtra;
     @SerializedName("tmdb")
     private TmdbSourcePayload tmdb;
     @SerializedName("cate")
@@ -104,6 +110,10 @@ public class Vod implements Parcelable, Diffable<Vod> {
         this.vodPlayUrl = in.readString();
         this.vodTag = in.readString();
         this.action = in.readString();
+        this.vodPlayer = in.readString();
+        this.vodMime = in.readString();
+        String extra = in.readString();
+        this.vodExtra = extra == null ? null : App.gson().fromJson(extra, com.google.gson.JsonElement.class);
         this.tmdb = in.readParcelable(TmdbSourcePayload.class.getClassLoader());
         this.land = (Integer) in.readValue(Integer.class.getClassLoader());
         this.circle = (Integer) in.readValue(Integer.class.getClassLoader());
@@ -230,6 +240,22 @@ public class Vod implements Parcelable, Diffable<Vod> {
         if (!TextUtils.isEmpty(action)) return action;
         if ("action".equals(getTag()) && !TextUtils.isEmpty(getId()) && getId().trim().startsWith("{")) return getId();
         return "";
+    }
+
+    public String getPlayer() {
+        return TextUtils.isEmpty(vodPlayer) ? "" : vodPlayer.trim();
+    }
+
+    public void setPlayer(String vodPlayer) {
+        this.vodPlayer = vodPlayer;
+    }
+
+    public String getMime() {
+        return TextUtils.isEmpty(vodMime) ? "" : vodMime.trim();
+    }
+
+    public String getExtra() {
+        return vodExtra == null ? "" : vodExtra.toString();
     }
 
     public TmdbSourcePayload getTmdb() {
@@ -383,6 +409,9 @@ public class Vod implements Parcelable, Diffable<Vod> {
         dest.writeString(this.vodPlayUrl);
         dest.writeString(this.vodTag);
         dest.writeString(this.action);
+        dest.writeString(this.vodPlayer);
+        dest.writeString(this.vodMime);
+        dest.writeString(this.vodExtra == null ? null : this.vodExtra.toString());
         dest.writeParcelable(this.tmdb, flags);
         dest.writeValue(this.land);
         dest.writeValue(this.circle);

@@ -33,6 +33,7 @@ import java.security.MessageDigest;
 import java.security.Signature;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -300,8 +301,11 @@ public class VpmHostTest {
                 "settings", "config", "theme", "menus", "navigation", "home", "events",
                 "fonts", "detail.slots", "player.surface");
         assertTrue(contracts.containsAll(VpmEnvironment.SUPPORTED));
-        assertEquals(Set.of("lifecycle", "lifecycle.visibility", "tasks", "network.events",
-                "page.toolbar", "page.edgeToEdge"), VpmEnvironment.SUPPORTED);
+        assertTrue(VpmEnvironment.SUPPORTED.containsAll(Set.of(
+                "lifecycle", "catalog", "config.module", "fonts", "settings",
+                "skin.exclusive", "vpn.restore")));
+        assertFalse(VpmEnvironment.SUPPORTED.contains("ui.bundled"));
+        assertFalse(VpmEnvironment.SUPPORTED.contains("player.surface"));
     }
 
     @Test
@@ -312,7 +316,7 @@ public class VpmHostTest {
         VpmEnvironment second = environment(app, root, "org.example.two");
         assertTrue(first.supports("lifecycle"));
         assertFalse(first.supports("slots"));
-        assertFalse(first.supports("catalog"));
+        assertTrue(first.supports("catalog"));
         assertNotNull(first.tasks());
         assertEquals(new File(root, "data/org.example.one"), first.dataDirectory());
         first.context().getSharedPreferences("save", 0).edit().putString("k", "v1").commit();
@@ -345,6 +349,92 @@ public class VpmHostTest {
         CountDownLatch dropped = new CountDownLatch(1);
         tasks.execute(dropped::countDown);
         assertFalse(dropped.await(200, TimeUnit.MILLISECONDS));
+    }
+
+
+    // ---- 阶段2：处理器 / 站源 / 代理 / VPN ----
+
+    @Test
+    public void handlerMatchPriorityAndConflict() {
+        var pdf = new VpmContentRule("org.example.pdf", "pdfreader", "reader",
+                Set.of("pdf"), Set.of("PDF"), Set.of("pdf"), Set.of("application/pdf"), false);
+        var music = new VpmContentRule("org.example.music", "nowplaying", "player",
+                Set.of("music"), Set.of(), Set.of(), Set.of(), true);
+        var otherMusic = new VpmContentRule("org.example.other", "tunes", "player",
+                Set.of("audio"), Set.of(), Set.of(), Set.of(), false);
+        List<VpmContentRule> rules = List.of(pdf, music);
+        assertEquals(pdf, VpmContentRule.match(rules, "org.example.pdf:pdfreader", "", "", ""));
+        assertEquals(pdf, VpmContentRule.match(rules, "pdfreader", "", "", ""));
+        assertEquals(music, VpmContentRule.match(rules, "mp3", "", "", ""));
+        assertEquals(pdf, VpmContentRule.match(rules, "", "手册[PDF]", "", ""));
+        assertEquals(pdf, VpmContentRule.match(rules, "", "", "https://x/a.pdf?y=1", ""));
+        assertEquals(pdf, VpmContentRule.match(rules, "", "", "", "application/pdf; charset=binary"));
+        // 精确指定不存在的模块不回退别名，未匹配交回原流程。
+        assertEquals(null, VpmContentRule.match(rules, "org.example.missing:pdfreader", "", "", ""));
+        assertEquals(null, VpmContentRule.match(rules, "unknown", "", "", ""));
+        assertEquals("music", VpmContentRule.conflict(List.of(music), List.of(otherMusic)));
+        assertEquals("", VpmContentRule.conflict(List.of(pdf), List.of(music)));
+    }
+
+    @Test
+    public void manifestParsesHandlersSlotsAndSkin() throws Exception {
+        JSONObject json = new JSONObject(manifestJson("org.example.skin", 1, 12, true));
+        json.put("homeRoute", "home");
+        json.put("handlers", new org.json.JSONArray().put(new JSONObject()
+                .put("id", "pdfreader").put("route", "reader")
+                .put("types", new org.json.JSONArray().put("pdf"))));
+        json.put("detailSlots", new org.json.JSONArray().put(new JSONObject()
+                .put("position", "detail.content").put("route", "cinema")
+                .put("global", true).put("homeOnly", true)));
+        VpmManifest manifest = new VpmManifest(json.toString());
+        assertTrue(manifest.skinExclusive);
+        assertEquals(1, manifest.handlers.size());
+        assertEquals(1, manifest.detailSlots.size());
+        assertTrue(manifest.detailSlots.get(0).global());
+        assertTrue(manifest.detailSlots.get(0).homeOnly());
+    }
+
+    @Test
+    public void moduleSiteKeyRoundTrip() {
+        String key = VpmHost.sourceKey("org.example.emby", "account-1");
+        assertEquals("vpm:org.example.emby:account-1", key);
+        assertTrue(VpmHost.isModuleSite(key));
+        assertEquals("org.example.emby", VpmHost.moduleIdOfSite(key));
+        assertEquals("account-1", VpmHost.instanceIdOfSite(key));
+        assertFalse(VpmHost.isModuleSite("normal-site"));
+    }
+
+    @Test
+    public void proxyHostsScopeAndExclusions() {
+        assertEquals(List.of("*"), VpmProxy.hostsOf(Map.of(), Set.of()));
+        assertEquals(List.of("a.example", "b.example"),
+                VpmProxy.hostsOf(Map.of("vod", "a.example,b.example"), Set.of()));
+        assertEquals(List.of("a.example"),
+                VpmProxy.hostsOf(Map.of("vod", "a.example,b.example"), Set.of("b.example")));
+    }
+
+    @Test
+    public void vpnRestoreStateMachine() {
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.DISABLED,
+                VpmVpn.check(false, true, true, true, false));
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.DISABLED,
+                VpmVpn.check(true, false, true, true, false));
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.NOT_FOREGROUND,
+                VpmVpn.check(true, true, false, true, false));
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.NOT_AUTHORIZED,
+                VpmVpn.check(true, true, true, false, false));
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.BUSY,
+                VpmVpn.check(true, true, true, true, true));
+        assertEquals(com.fongmi.vodplus.module.VpnRestore.Result.ACCEPTED,
+                VpmVpn.check(true, true, true, true, false));
+    }
+
+    @Test
+    public void moduleConfigUrlParsing() {
+        assertEquals("vpm://org.example.books/vod", VpmServices.moduleConfigUrl("org.example.books"));
+        assertEquals("org.example.books",
+                VpmServices.moduleIdOfConfigUrl("vpm://org.example.books/vod"));
+        assertEquals("", VpmServices.moduleIdOfConfigUrl("https://example.com/vod.json"));
     }
 
     // ---- 夹具 ----

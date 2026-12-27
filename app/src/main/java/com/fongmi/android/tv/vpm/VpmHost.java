@@ -10,10 +10,16 @@ import android.os.Process;
 import android.util.Log;
 
 import com.fongmi.vodplus.module.ModuleEntry;
+import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.bean.Site;
 import com.fongmi.vodplus.module.ModuleSource;
+import com.fongmi.vodplus.module.SourceRequest;
+import com.github.catvod.crawler.Spider;
+import com.github.catvod.crawler.SpiderNull;
 
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +44,9 @@ public final class VpmHost {
     private static final Map<String, VpmLoadedModule> LOADED = new ConcurrentHashMap<>();
     private static final Map<String, Map<String, ModuleSource>> SOURCES = new ConcurrentHashMap<>();
     private static final Set<VpmPageSession> SESSIONS = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Spider> SPIDERS = new ConcurrentHashMap<>();
+    private static final Map<String, Set<Runnable>> EVENT_LISTENERS = new ConcurrentHashMap<>();
+    private static final Set<Runnable> CHANGE_LISTENERS = ConcurrentHashMap.newKeySet();
 
     private static volatile Context appContext;
     private static volatile VpmRegistry registry;
@@ -68,9 +77,12 @@ public final class VpmHost {
                             + " error=" + e.getClass().getSimpleName());
                 }
             }
+            refreshModuleSites();
             dispatchForegroundIfNeeded();
         });
     }
+
+    public static boolean isForeground() { return foreground; }
 
     public static boolean isInitialized() {
         return appContext != null;
@@ -128,8 +140,19 @@ public final class VpmHost {
                     installer.abort(prepared);
                     throw new IllegalStateException("该模块含原生库且正在运行，更新需完整退出应用后重试");
                 }
+                checkHandlerConflict(prepared.pack.manifest, prepared.existing != null
+                        && prepared.existing.enabled);
                 if (old != null) unloadInternal(old, true);
                 VpmRegistry.Record record = installer.commit(prepared);
+                if (!record.enabled) {
+                    // 新装完整皮肤与已有皮肤互斥时保持停用，用户在管理页确认切换。
+                } else if (record.manifest.skinExclusive && existing == null
+                        && enabledSkinExcluding(record.id()) != null) {
+                    registry.setEnabled(record.id(), false);
+                    record.enabled = false;
+                }
+                refreshModuleSites();
+                emitEvent("modules");
                 if (record.enabled && record.manifest.lifecycle
                         && !record.manifest.entry.isEmpty()) {
                     loadInternal(record,
@@ -151,15 +174,35 @@ public final class VpmHost {
             try {
                 VpmRegistry.Record record = registry.find(id);
                 if (record == null) throw new IllegalArgumentException("模块不存在");
+                if (enabled) checkHandlerConflict(record.manifest, true);
+                if (enabled && record.manifest.skinExclusive) {
+                    VpmRegistry.Record other = enabledSkinExcluding(id);
+                    if (other != null) {
+                        // 互斥切换：停用旧皮肤，默认首页随之转移（用户显式启用即确认）。
+                        registry.setEnabled(other.id(), false);
+                        other.enabled = false;
+                        VpmLoadedModule oldLoaded = LOADED.get(other.id());
+                        if (oldLoaded != null) unloadInternal(oldLoaded, true);
+                        SOURCES.remove(other.id());
+                        if (other.id().equals(defaultHomeId())) setDefaultHomeId(id);
+                    }
+                }
                 registry.setEnabled(id, enabled);
                 record.enabled = enabled;
                 if (!enabled) {
                     VpmLoadedModule loaded = LOADED.get(id);
                     if (loaded != null) unloadInternal(loaded, true);
                     SOURCES.remove(id);
+                    SPIDERS.keySet().removeIf(key -> key.startsWith("vpm:" + id + ":"));
+                    if (id.equals(defaultHomeId())) setDefaultHomeId("");
+                    VpmVpn.Service.stop(appContext, id);
+                    VpmProxy.disconnect(id);
+                    VpmServices.restorePreviousConfig(appContext, id);
                 } else if (record.manifest.lifecycle && !record.manifest.entry.isEmpty()) {
                     loadInternal(record, VpmLoadedModule.Reason.ENABLE, 0);
                 }
+                refreshModuleSites();
+                emitEvent("modules");
                 MAIN.post(() -> callback.onSuccess(enabled));
             } catch (Throwable e) {
                 MAIN.post(() -> callback.onFailure(e));
@@ -189,7 +232,14 @@ public final class VpmHost {
                     loaded.close();
                 }
                 SOURCES.remove(id);
+                SPIDERS.keySet().removeIf(key -> key.startsWith("vpm:" + id + ":"));
+                if (id.equals(defaultHomeId())) setDefaultHomeId("");
+                VpmVpn.Service.stop(appContext, id);
+                VpmProxy.disconnect(id);
+                VpmServices.restorePreviousConfig(appContext, id);
                 registry.remove(id);
+                refreshModuleSites();
+                emitEvent("modules");
                 VpmInstaller.deleteTree(new File(
                         new File(registry.root(), "versions"), id));
                 if (deleteData) deleteModuleData(id);
@@ -283,16 +333,224 @@ public final class VpmHost {
         for (VpmLoadedModule loaded : LOADED.values()) loaded.dispatchForeground(true);
     }
 
-    // ---- 内容源登记（阶段1不接入站源列表） ----
+    // ---- 内容源（阶段2：映射进站源列表） ----
+
+    /** 模块站源键：vpm:<moduleId>:<instanceId>，与配置站源命名空间隔离。 */
+    public static String sourceKey(String moduleId, String instanceId) {
+        return "vpm:" + moduleId + ":" + (instanceId == null ? "" : instanceId);
+    }
+
+    public static boolean isModuleSite(String key) {
+        return key != null && key.startsWith("vpm:");
+    }
+
+    public static String moduleIdOfSite(String key) {
+        if (!isModuleSite(key)) return "";
+        String rest = key.substring(4);
+        int colon = rest.indexOf(':');
+        return colon > 0 ? rest.substring(0, colon) : "";
+    }
+
+    public static String instanceIdOfSite(String key) {
+        if (!isModuleSite(key)) return "";
+        String rest = key.substring(4);
+        int colon = rest.indexOf(':');
+        return colon >= 0 ? rest.substring(colon + 1) : "";
+    }
 
     static void registerSource(String moduleId, ModuleSource source) {
+        if (source == null || source.instanceId == null) return;
         SOURCES.computeIfAbsent(moduleId, key -> new ConcurrentHashMap<>())
                 .put(source.instanceId, source);
+        SPIDERS.remove(sourceKey(moduleId, source.instanceId));
+        refreshModuleSites();
+        emitEvent("site");
     }
 
     static void removeSource(String moduleId, String instanceId) {
         Map<String, ModuleSource> byInstance = SOURCES.get(moduleId);
         if (byInstance != null) byInstance.remove(instanceId);
+        SPIDERS.remove(sourceKey(moduleId, instanceId));
+        refreshModuleSites();
+        emitEvent("site");
+    }
+
+    /** 当前启用模块注册的站源（映射为 type=3 Spider 站点，可搜索/详情/播放）。 */
+    public static List<Site> moduleSites() {
+        List<Site> out = new ArrayList<>();
+        for (Map.Entry<String, Map<String, ModuleSource>> entry : SOURCES.entrySet()) {
+            VpmRegistry.Record record = find(entry.getKey());
+            if (record == null || !record.enabled) continue;
+            for (ModuleSource source : entry.getValue().values()) {
+                Site site = new Site();
+                site.setKey(sourceKey(entry.getKey(), source.instanceId));
+                site.setName(source.name == null || source.name.isEmpty()
+                        ? record.manifest.name : source.name);
+                site.setApi(source.api == null ? "" : source.api);
+                site.setExt(source.extension == null ? "" : source.extension);
+                site.setType(3);
+                site.setSearchable(1);
+                site.setChangeable(1);
+                out.add(site);
+            }
+        }
+        out.sort(java.util.Comparator.comparing(Site::getKey));
+        return out;
+    }
+
+    public static void refreshModuleSitesPublic() {
+        refreshModuleSites();
+    }
+
+    public static String moduleConfigJson(String url) {
+        return VpmServices.moduleConfigJson(appContext, url);
+    }
+
+    static void refreshModuleSites() {
+        try {
+            VodConfig.get().refreshModuleSites(moduleSites());
+        } catch (Throwable ignored) {
+            // 配置尚未初始化时静默，initSite 后会再次刷新。
+        }
+    }
+
+    /**
+     * 模块站源的 Spider：优先 entry.engine()，其次模块 dex 内的 csp_ 类
+     * （com.github.catvod.spider.<api 后缀>，与 JarLoader 同约定）。
+     * 模块未装载时先装载入口（站源被选中即实际使用）。
+     */
+    public static Spider spiderFor(Site site) {
+        String key = site.getKey();
+        Spider cached = SPIDERS.get(key);
+        if (cached != null) return cached;
+        String moduleId = moduleIdOfSite(key);
+        VpmRegistry.Record record = find(moduleId);
+        if (record == null || !record.enabled) return new SpiderNull();
+        try {
+            VpmLoadedModule loaded = LOADED.get(moduleId);
+            if (loaded == null) {
+                // Spider 调用在工作线程；装载需串行，同步等待宿主执行器。
+                java.util.concurrent.Future<VpmLoadedModule> future = WORKER.submit(
+                        () -> loadInternal(record, VpmLoadedModule.Reason.OPEN, 0));
+                loaded = future.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            Spider spider = null;
+            var engine = loaded.entry.engine();
+            if (engine != null) {
+                SourceRequest request = new SourceRequest(key, site.getApi(), site.getExt(), "", "");
+                if (engine.supports(request)) spider = engine.create(request);
+            }
+            if (spider == null && site.getApi().startsWith("csp_")) {
+                String className = "com.github.catvod.spider." + site.getApi().substring(4);
+                spider = (Spider) loaded.classLoader.loadClass(className)
+                        .getDeclaredConstructor().newInstance();
+            }
+            if (spider == null) return new SpiderNull();
+            spider.siteKey = key;
+            spider.init(appContext, site.getExt());
+            SPIDERS.put(key, spider);
+            return spider;
+        } catch (Throwable e) {
+            Log.w("VPM", "spider failed id=" + moduleId + " error=" + e.getClass().getSimpleName());
+            return new SpiderNull();
+        }
+    }
+
+    // ---- 处理器冲突 / 皮肤互斥 ----
+
+    static VpmRegistry.Record enabledSkinExcluding(String moduleId) {
+        for (VpmRegistry.Record record : snapshot()) {
+            if (record.enabled && record.manifest.skinExclusive
+                    && !record.id().equals(moduleId)) return record;
+        }
+        return null;
+    }
+
+    /** 内置类型独占：与已启用模块冲突时拒绝启用/冲突更新。 */
+    static void checkHandlerConflict(VpmManifest manifest, boolean willBeEnabled) {
+        if (!willBeEnabled || manifest.handlers.isEmpty()) return;
+        for (VpmRegistry.Record record : snapshot()) {
+            if (!record.enabled || record.id().equals(manifest.id)) continue;
+            String conflict = VpmContentRule.conflict(manifest.handlers, record.manifest.handlers);
+            if (!conflict.isEmpty()) throw new IllegalStateException(
+                    "内容类型 " + conflict + " 已被模块 " + record.manifest.name + " 占用");
+        }
+    }
+
+    /** 已启用模块的全部处理器规则（清单预解析，不加载代码）。 */
+    public static List<VpmContentRule> handlerRules() {
+        List<VpmContentRule> out = new ArrayList<>();
+        for (VpmRegistry.Record record : snapshot()) {
+            if (record.enabled) out.addAll(record.manifest.handlers);
+        }
+        return out;
+    }
+
+    // ---- 默认首页 / 事件 ----
+
+    private static android.content.SharedPreferences hostPrefs() {
+        return appContext.getSharedPreferences("vpm_host", Context.MODE_PRIVATE);
+    }
+
+    public static String defaultHomeId() {
+        return appContext == null ? "" : hostPrefs().getString("default_home", "");
+    }
+
+    public static void setDefaultHomeId(String moduleId) {
+        if (appContext == null) return;
+        hostPrefs().edit().putString("default_home", moduleId == null ? "" : moduleId).apply();
+        emitEvent("home");
+        emitEvent("navigation");
+    }
+
+    /** 默认首页模块（启用且声明 homeRoute）；无效时返回 null 回退官方首页。 */
+    public static VpmRegistry.Record defaultHome() {
+        String id = defaultHomeId();
+        if (id.isEmpty()) return null;
+        VpmRegistry.Record record = find(id);
+        return record != null && record.enabled && !record.manifest.homeRoute.isEmpty()
+                ? record : null;
+    }
+
+    public static void emitEvent(String event) {
+        Set<Runnable> listeners = EVENT_LISTENERS.get(event);
+        if (listeners != null) {
+            for (Runnable listener : listeners) MAIN.post(listener);
+        }
+        if ("modules".equals(event)) {
+            for (Runnable listener : CHANGE_LISTENERS) MAIN.post(listener);
+        }
+    }
+
+    static AutoCloseable listenEvent(String event, Runnable callback) {
+        EVENT_LISTENERS.computeIfAbsent(event, key -> ConcurrentHashMap.newKeySet()).add(callback);
+        return () -> {
+            Set<Runnable> listeners = EVENT_LISTENERS.get(event);
+            if (listeners != null) listeners.remove(callback);
+        };
+    }
+
+    public static AutoCloseable onModulesChanged(Runnable callback) {
+        CHANGE_LISTENERS.add(callback);
+        return () -> CHANGE_LISTENERS.remove(callback);
+    }
+
+    public static File rootDir() {
+        return registry == null ? new File(appContext.getFilesDir(), "vpm") : registry.root();
+    }
+
+    static Context appContext() {
+        return appContext;
+    }
+
+    /** 同步装载（工作线程调用）：详情插槽/处理器打开前确保入口可用。 */
+    static VpmLoadedModule loadSync(String moduleId) throws Exception {
+        VpmLoadedModule loaded = LOADED.get(moduleId);
+        if (loaded != null && !loaded.isClosed()) return loaded;
+        VpmRegistry.Record record = find(moduleId);
+        if (record == null || !record.enabled) throw new IllegalStateException("模块未启用");
+        return WORKER.submit(() -> loadInternal(record, VpmLoadedModule.Reason.OPEN, 0))
+                .get(30, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     // ---- 内部装载 ----
@@ -324,7 +582,7 @@ public final class VpmHost {
                 .getDeclaredConstructor().newInstance();
         VpmEnvironment environment = new VpmEnvironment(
                 appContext, registry.root(), record, versionDir, processAbi());
-        VpmLoadedModule loaded = new VpmLoadedModule(record, entry, environment);
+        VpmLoadedModule loaded = new VpmLoadedModule(record, entry, environment, loader);
         try {
             loaded.dispatchStart(reason, previousVersion, hostReady);
         } catch (Throwable e) {

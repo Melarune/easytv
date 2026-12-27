@@ -1,5 +1,5 @@
 /* 每模块隔离的运行环境：data/cache/prefs 命名空间互不串扰，
- * supports() 只声明阶段1已实现并有单测覆盖的能力，不抄影视＋全表。 */
+ * supports() 只声明已实现并有单测覆盖的能力，不抄影视＋全表。 */
 package com.fongmi.android.tv.vpm;
 
 import android.content.Context;
@@ -25,14 +25,13 @@ import java.util.Set;
 
 final class VpmEnvironment implements ModuleEnvironment, HostServices {
 
-    /** 阶段1已实现能力：生命周期（含前后台/内存）、共享任务、网络事件、独立页工具栏与沉浸安全区。 */
+    /** 已实现能力（阶段1+2）：生命周期/任务/页面 + catalog/配置/设置/字体/处理器/插槽/导航/皮肤/代理/VPN。 */
     static final Set<String> SUPPORTED = Set.of(
-            "lifecycle",
-            "lifecycle.visibility",
-            "tasks",
-            "network.events",
-            "page.toolbar",
-            "page.edgeToEdge");
+            "lifecycle", "lifecycle.visibility", "tasks", "network.events",
+            "page.toolbar", "page.edgeToEdge",
+            "catalog", "catalog.live", "catalog.loading", "history", "favorites",
+            "config", "config.module", "settings", "fonts",
+            "skin.exclusive", "vpn.restore");
 
     private final Context appContext;
     private final VpmRegistry.Record record;
@@ -68,6 +67,30 @@ final class VpmEnvironment implements ModuleEnvironment, HostServices {
     @Override public HostServices host() { return this; }
     @Override public boolean supports(String capability) { return SUPPORTED.contains(capability); }
     @Override public ModuleTasks tasks() { return tasks; }
+
+    @Override public com.fongmi.vodplus.module.catalog.CatalogHost catalog() {
+        return VpmServices.catalog();
+    }
+
+    @Override public com.fongmi.vodplus.module.settings.ConfigHost config() {
+        return VpmServices.config(appContext, record, versionDir);
+    }
+
+    @Override public com.fongmi.vodplus.module.settings.SettingsHost settings() {
+        return VpmServices.settings();
+    }
+
+    @Override public com.fongmi.vodplus.module.font.FontHost fonts() {
+        return VpmServices.fonts(appContext);
+    }
+
+    @Override public com.fongmi.vodplus.module.ProxyHost proxy() {
+        return VpmProxy.host(appContext, record);
+    }
+
+    @Override public com.fongmi.vodplus.module.VpnRestore vpn() {
+        return VpmVpn.restore(appContext, record);
+    }
 
     VpmTasks taskScope() { return tasks; }
     VpmRegistry.Record record() { return record; }

@@ -87,6 +87,7 @@ public final class VpmPageSession implements PageHost {
     public String moduleId() { return loaded.id(); }
     public String route() { return route; }
     public boolean isDestroyed() { return destroyed; }
+    public boolean isVisible() { return visible && !destroyed; }
 
     /** 主线程创建页面视图；返回 null 表示模块未提供该路由。 */
     public View createView(Bundle savedState) {

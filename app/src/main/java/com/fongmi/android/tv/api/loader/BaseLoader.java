@@ -137,6 +137,10 @@ public class BaseLoader {
      * 激活配置路径（空命名空间）的键保持原样。
      */
     public Spider getSpider(String namespace, String key, String api, String ext, String jar) {
+        if (com.fongmi.android.tv.vpm.VpmHost.isModuleSite(key)) {
+            Site site = VodConfig.get().getSite(key);
+            if (!site.isEmpty()) return com.fongmi.android.tv.vpm.VpmHost.spiderFor(site);
+        }
         String slot = slot(namespace, key);
         // 猫源站点 type 也是 3，但 api 指向本机 bundle 的 HTTP 路由，得走协议适配而非本地引擎
         if (CatSpider.matches(api)) return catSpiders.computeIfAbsent(slot, k -> new CatSpider(api));
