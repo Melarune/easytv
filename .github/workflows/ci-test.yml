@@ -66,11 +66,13 @@ jobs:
           ./gradlew :app:testArm64_v8aDebugUnitTest --no-daemon
 
       - name: Assemble arm64 debug APK
+        if: always()
         timeout-minutes: 30
         run: |
           ./gradlew :app:assembleArm64_v8aDebug --no-daemon
 
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: easytv-arm64-debug
