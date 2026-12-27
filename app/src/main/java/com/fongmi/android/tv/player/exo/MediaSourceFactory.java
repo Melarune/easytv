@@ -68,7 +68,7 @@ public class MediaSourceFactory implements MediaSource.Factory {
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载。 */
     public static void installPort() {
         // Registered here, not called from cache.CacheCleanupManager, so cache never imports
         // player (that was a cache <-> player package cycle). See the Clearer doc there.

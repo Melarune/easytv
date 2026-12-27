@@ -54,7 +54,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载。 */
     public static void installPort() {
         // Registered here so server.process.CatMessage does not import this WebView.
         com.fongmi.android.tv.server.ApkPushUi.installSniffer((context, pattern, url, callback) -> {

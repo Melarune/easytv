@@ -236,7 +236,27 @@ public class App extends Application implements Application.ActivityLifecycleCal
         Init.set(base);
         // 静态块自注册端口统一显式注册（主进程）：不靠注册类被偶然加载，
         // 否则猫源动作/sniff、插件 panel、推送进度等端口冷启动恒死。
-        com.fongmi.android.tv.ui.UiPorts.install();
+        installUiPorts();
+    }
+
+    /**
+     * 静态块自注册端口的统一显式注册。重构把直调改成「实现类 static{} 自注册 +
+     * 消费方 null 静默降级」，注册类无人早期加载时端口恒死（猫源动作/sniff、
+     * 插件 panel、APK 推送进度等整类静默失效）。这里逐个显式调用 installPort()，
+     * 新增同类端口必须加到本清单（AppStartupWarmupSourceTest 锁定）。
+     */
+    private static void installUiPorts() {
+        com.fongmi.android.tv.setting.Setting.installPort();
+        com.fongmi.android.tv.server.Server.installPort();
+        com.fongmi.android.tv.server.process.CatWebview.installPort();
+        com.fongmi.android.tv.ui.web.CatWebActivity.installPort();
+        com.fongmi.android.tv.api.source.CustomWebView.installPort();
+        com.fongmi.android.tv.ui.dialog.ApkPushProgressDialog.installPort();
+        com.fongmi.android.tv.ui.dialog.PluginPanelDialog.installPort();
+        com.fongmi.android.tv.web.HomeWebController.installPort();
+        com.fongmi.android.tv.player.exo.MediaSourceFactory.installPort();
+        com.fongmi.android.tv.player.lyrics.LyricsRepository.installPort();
+        com.fongmi.android.tv.player.karaoke.KaraokeTrackRepository.installPort();
     }
 
     /** 仅原源 worker 在 lease open 后调用：持有私有 Context 并显式代理目录查询，绝不二次 setBaseContext。 */

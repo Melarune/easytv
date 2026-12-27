@@ -43,6 +43,15 @@ public class AppStartupWarmupSourceTest {
                 body.contains("resumeBackgroundServices();"));
         assertTrue("the badge warmup must stay (it is not a script runtime)",
                 body.contains("warmMediaBadgePatterns();"));
+        // 静态端口回归锁：App 必须显式注册全部 installPort，缺一个就有一类功能冷启动静默失效。
+        String app = readSource();
+        for (String registrar : new String[]{"Setting.installPort()", "Server.installPort()",
+                "CatWebview.installPort()", "CatWebActivity.installPort()", "CustomWebView.installPort()",
+                "ApkPushProgressDialog.installPort()", "PluginPanelDialog.installPort()",
+                "HomeWebController.installPort()", "MediaSourceFactory.installPort()",
+                "LyricsRepository.installPort()", "KaraokeTrackRepository.installPort()"}) {
+            assertTrue("App 缺少静态端口注册: " + registrar, app.contains(registrar));
+        }
     }
 
     private static String readSource() throws Exception {

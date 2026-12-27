@@ -185,7 +185,7 @@ public class HomeWebController {
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载；监听列表是追加语义，必须幂等。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载；监听列表是追加语义，必须幂等。 */
     public static void installPort() {
         if (!PORT_INSTALLED.compareAndSet(false, true)) return;
         // Register the post-restore hook from this side so bean.Backup does not have to

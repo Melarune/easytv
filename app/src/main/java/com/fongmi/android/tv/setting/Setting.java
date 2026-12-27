@@ -53,7 +53,7 @@ public class Setting {
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载。 */
     public static void installPort() {
         // Feed the utils-side ports from here; utils no longer imports setting.
         com.fongmi.android.tv.utils.GithubProxy.sourcesIn = Setting::getGithubProxy;

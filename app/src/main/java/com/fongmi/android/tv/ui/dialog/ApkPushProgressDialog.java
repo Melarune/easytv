@@ -25,7 +25,7 @@ public final class ApkPushProgressDialog extends BaseAlertDialog {
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载。 */
     public static void installPort() {
         // Registered here so server.ApkUrlPush does not import a dialog class.
         com.fongmi.android.tv.server.ApkPushUi.install(new com.fongmi.android.tv.server.ApkPushUi.Opener() {

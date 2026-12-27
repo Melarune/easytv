@@ -23,7 +23,7 @@ public final class CatWebview {
         installPort();
     }
 
-    /** 显式注册端口（UiPorts 启动时调用），不依赖本类被偶然加载。 */
+    /** 显式注册端口（App 启动时统一调用），不依赖本类被偶然加载。 */
     public static void installPort() {
         // Register from this side so api.CatAction does not import server.process
         // (api -> server was a bidirectional package edge).
