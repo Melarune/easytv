@@ -49,6 +49,8 @@ public class VpmPageActivity extends BaseActivity implements VpmPageSession.Cont
     private static final int REQUEST_PERMISSIONS = 0x5650;
 
     private final Deque<VpmPageSession> mStack = new ArrayDeque<>();
+    private Consumer<ExternalResult> mLaunchCallback;
+    private Consumer<Map<String, Boolean>> mPermissionCallback;
     private final ActivityResultLauncher<Intent> mLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
                     result -> {
@@ -62,8 +64,6 @@ public class VpmPageActivity extends BaseActivity implements VpmPageSession.Cont
     private VpmLoadedModule mLoaded;
     private String mModuleId = "";
     private Bundle mSavedPageState;
-    private Consumer<ExternalResult> mLaunchCallback;
-    private Consumer<Map<String, Boolean>> mPermissionCallback;
     private Insets mWindowInsets = Insets.NONE;
     private int mOriginalStatusColor;
     private int mOriginalNavColor;

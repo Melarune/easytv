@@ -211,7 +211,7 @@ public class VpmManagerActivity extends BaseActivity {
     private void refresh() {
         if (mBinding == null) return;
         List<VpmRegistry.Record> records = VpmHost.snapshot();
-        LinearLayout list = mBinding.moduleList;
+        ViewGroup list = mBinding.moduleList;
         list.removeAllViews();
         if (records.isEmpty()) {
             MaterialTextView empty = new MaterialTextView(this);
