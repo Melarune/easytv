@@ -568,7 +568,7 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.SearchActivity"
             android:screenOrientation="fullUser"
-            android:windowSoftInputMode="stateHidden"
+            android:windowSoftInputMode="stateHidden|adjustPan"
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

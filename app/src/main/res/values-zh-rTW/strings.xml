@@ -3099,4 +3099,18 @@
     <string name="control_other">其它</string>
     <string name="app_keep">我的收藏</string>
     <string name="app_history">最近觀看</string>
+    <string name="device_scan">請掃描影視 QRCode 進行綁定</string>
+    <string name="control_speed">倍速</string>
+    <string name="control_scale">縮放</string>
+    <string name="control_episode_column">長標題列數</string>
+    <string name="control_episode_column_single">單列</string>
+    <string name="control_episode_column_double">雙列</string>
+    <string name="control_compact_episode_title">精簡標題</string>
+    <string name="control_track">軌道</string>
+    <string name="timer_5">5 分鐘</string>
+    <string name="timer_15">15 分鐘</string>
+    <string name="timer_30">30 分鐘</string>
+    <string name="timer_60">1 小時</string>
+    <string name="timer_delay">延長 5 分鐘</string>
+    <string name="timer_cancel">取消定時器</string>
 </resources>

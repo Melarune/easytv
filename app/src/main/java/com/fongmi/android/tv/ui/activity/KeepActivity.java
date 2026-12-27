@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -146,6 +147,18 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
             }
         });
         mPhoneAdapter.setSize(Product.getSpec(this));
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // P2-8：同 HistoryActivity，旋转不重建时手动重算手机列数。
+        if (isTv() || recycler == null || mPhoneAdapter == null) return;
+        recycler.post(() -> {
+            if (!(recycler.getLayoutManager() instanceof GridLayoutManager manager)) return;
+            manager.setSpanCount(Product.getColumn(this));
+            mPhoneAdapter.setSize(Product.getSpec(this));
+        });
     }
 
     private void getKeep() {

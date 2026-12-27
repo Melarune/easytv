@@ -2,6 +2,7 @@ package com.fongmi.android.tv.ui.activity;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -164,6 +165,20 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
             }
         });
         mPhoneAdapter.setSize(Product.getSpec(this, column));
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // P2-8：清单 configChanges 含 orientation 不重建，旋转后手机列数须手动重算
+        // （snapshot mobile 无 orientation 靠重建）。post 等窗口尺寸更新后再算宽高。
+        if (isTv() || recycler == null || mPhoneAdapter == null) return;
+        recycler.post(() -> {
+            if (!(recycler.getLayoutManager() instanceof GridLayoutManager manager)) return;
+            int column = MobileWindow.isWide(this) ? Product.getColumn(this) : 3;
+            manager.setSpanCount(column);
+            mPhoneAdapter.setSize(Product.getSpec(this, column));
+        });
     }
 
     private void getHistory() {

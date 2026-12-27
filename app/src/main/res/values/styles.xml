@@ -180,7 +180,13 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <!-- P1-12：补回 snapshot mobile Control 的水波纹/字号/内边距（合并时只剩
+             main 版，手机控制条按钮触控面积与字号漂移）；TV 差异由
+             values-television 的 Control 整 style 覆盖，不受影响。 -->
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:textColor">@color/player_control_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:padding">8dp</item>
     </style>
 
     <!--
@@ -231,15 +237,23 @@
         <item name="android:textSize">13sp</item>
     </style>
 
-    <style name="VideoActionButton">
+    <!-- P1-12：base 恢复 snapshot mobile 版（parent/阴影/padding），此前是 TV 版
+         原样搬入；television 那份整 style 覆盖，TV 不受影响。 -->
+    <style name="VideoActionButton" parent="Video.ContextText">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:drawablePadding">2dp</item>
         <item name="android:gravity">center</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:shadowColor">@color/black_90</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">4</item>
         <item name="android:textColor">@color/webhtv_color_player_control</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:focusable">true</item>
     </style>
 
     <style name="Widget.WebHTV.TvGroupHeader">

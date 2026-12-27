@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Drawable;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -763,6 +764,15 @@ public class CollectFragmentPhone extends BaseFragment implements MenuProvider, 
     public void onHiddenChanged(boolean hidden) {
         if (hidden) requireActivity().removeMenuProvider(this);
         else initMenu();
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // P2-8：SearchActivity 旋转不重建，搜索结果网格列数/尺寸手动重算。
+        if (mBinding != null) mBinding.recycler.post(() -> {
+            if (mBinding != null) setResultLayout(false);
+        });
     }
 
     @Override
