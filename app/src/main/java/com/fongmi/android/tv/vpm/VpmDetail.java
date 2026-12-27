@@ -34,6 +34,19 @@ public final class VpmDetail {
     private VpmDetail() {
     }
 
+    /** 播放会话快照组装（line/episode/position/duration/speed/playing/fullscreen）。 */
+    public static JSONObject state(int line, int episode, long position, long duration,
+                                   float speed, boolean playing, boolean fullscreen) {
+        JSONObject state = new JSONObject();
+        try {
+            state.put("line", line); state.put("episode", episode);
+            state.put("position", position); state.put("duration", duration);
+            state.put("speed", speed); state.put("playing", playing);
+            state.put("fullscreen", fullscreen);
+        } catch (Exception ignored) { }
+        return state;
+    }
+
     public static final class Mount implements AutoCloseable {
         private final Activity activity;
         private final LinearLayout root;

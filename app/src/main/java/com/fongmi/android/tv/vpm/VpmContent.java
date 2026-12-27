@@ -15,7 +15,6 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.setting.Setting;
-import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.vodplus.module.content.ContentHost;
 import com.fongmi.vodplus.module.content.MusicHost;
 

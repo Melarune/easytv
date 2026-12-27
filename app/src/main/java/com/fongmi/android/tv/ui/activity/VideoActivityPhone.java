@@ -2719,21 +2719,14 @@ private final Task.Scope mPersonalRecommendationTasks = new Task.Scope(Task.reco
             if (mVpmDetailMount != null) {
                 mVpmDetailMount.bind(getKey(), item, new com.fongmi.android.tv.vpm.VpmDetail.Actions() {
                     @Override public org.json.JSONObject playback() {
-                        org.json.JSONObject state = new org.json.JSONObject();
-                        try {
-                            if (player() == null) return state;
-                            Flag flag = getFlag();
-                            state.put("line", flag == null || mFlagAdapter == null ? -1 : mFlagAdapter.indexOf(flag));
-                            state.put("episode", flag == null ? -1 : getSelectedEpisodePosition(flag.getEpisodes()));
-                            state.put("position", player().getPosition());
-                            state.put("duration", player().getDuration());
-                            state.put("speed", player().getSpeed());
-                            state.put("playing", player().isPlaying());
-                            state.put("fullscreen", isFullscreen());
-                        } catch (Exception ignored) {
-                        }
-                        return state;
-                    }
+                    if (player() == null) return new org.json.JSONObject();
+                    Flag flag = getFlag();
+                    return com.fongmi.android.tv.vpm.VpmDetail.state(
+                            flag == null || mFlagAdapter == null ? -1 : mFlagAdapter.indexOf(flag),
+                            flag == null ? -1 : getSelectedEpisodePosition(flag.getEpisodes()),
+                            player().getPosition(), player().getDuration(), player().getSpeed(),
+                            player().isPlaying(), isFullscreen());
+                }
 
                     @Override public void selectEpisode(int line, int episode) {
                         if (mFlagAdapter == null || mVod == null) return;
