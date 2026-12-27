@@ -180,6 +180,10 @@ public final class VpmVpn {
         private static volatile Service running;
         private volatile Connection connection;
 
+        Builder newBuilder() {
+            return new Builder();
+        }
+
         static void start(Context context, String id, Bundle options, boolean restore) {
             if (prepare(context) != null)
                 throw new IllegalStateException("尚未取得系统 VPN 授权");
@@ -341,11 +345,11 @@ public final class VpmVpn {
             });
         }
 
-        @Override public Builder builder() {
-            return service.new Builder();
+        @Override public VpnService.Builder builder() {
+            return service.newBuilder();
         }
 
-        @Override public ParcelFileDescriptor establish(Builder builder) throws Exception {
+        @Override public ParcelFileDescriptor establish(VpnService.Builder builder) throws Exception {
             ParcelFileDescriptor descriptor = builder.establish();
             if (descriptor == null) throw new IllegalStateException("TUN 建立失败");
             tun = descriptor;
