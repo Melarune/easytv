@@ -267,6 +267,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class VideoActivityTv extends PlaybackActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayAdapter.OnClickListener, FlagAdapterTv.OnClickListener, EpisodeAdapterTv.OnClickListener, QualityAdapter.OnClickListener, QuickAdapterTv.OnClickListener, ParseAdapterTv.OnClickListener, Clock.Callback, SubtitlePlaybackSession.Host, com.fongmi.android.tv.ui.host.TmdbDetailHost, ControlDialogTv.Listener, CastDialog.Listener, com.fongmi.android.tv.ui.novel.NovelReaderHost {
+
+    private com.fongmi.android.tv.vpm.VpmDetail.Mount mVpmDetailMount;
+    private boolean mVpmHandlerDispatched;
     /**
      * 用户拖拽 seek 时加载圈的最小可见时长。
      *
@@ -3122,7 +3125,71 @@ private boolean runtimeSourceOnly;
         mBinding.progressLayout.showEmpty();
     }
 
+
+    /** VPM 阶段2：处理器分发 + 详情插槽绑定（换片销毁旧会话）。 */
+    private boolean vpmDispatchAndMount(Vod item) {
+        if (!mVpmHandlerDispatched && !getIntent().getBooleanExtra("vpmSkipHandler", false)
+                && com.fongmi.android.tv.vpm.VpmContent.dispatch(this, getKey(), item)) {
+            mVpmHandlerDispatched = true;
+            finish();
+            return true;
+        }
+        try {
+            if (mVpmDetailMount == null && mBinding.scroll.getChildCount() > 0
+                    && mBinding.scroll.getChildAt(0) instanceof android.view.ViewGroup group) {
+                mVpmDetailMount = com.fongmi.android.tv.vpm.VpmDetail.mount(this, group);
+            }
+            if (mVpmDetailMount != null) {
+                mVpmDetailMount.bind(getKey(), item, new com.fongmi.android.tv.vpm.VpmDetail.Actions() {
+                    @Override public org.json.JSONObject playback() {
+                        org.json.JSONObject state = new org.json.JSONObject();
+                        try {
+                            if (player() == null) return state;
+                            Flag flag = getFlag();
+                            state.put("line", flag == null || mFlagAdapter == null ? -1 : mFlagAdapter.indexOf(flag));
+                            state.put("episode", flag == null ? -1 : getSelectedEpisodePosition(flag.getEpisodes()));
+                            state.put("position", player().getPosition());
+                            state.put("duration", player().getDuration());
+                            state.put("speed", player().getSpeed());
+                            state.put("playing", player().isPlaying());
+                            state.put("fullscreen", isFullscreen());
+                        } catch (Exception ignored) {
+                        }
+                        return state;
+                    }
+
+                    @Override public void selectEpisode(int line, int episode) {
+                        if (mFlagAdapter == null || mVod == null) return;
+                        if (line < 0 || line >= mVod.getFlags().size()) return;
+                        Flag flag = mVod.getFlags().get(line);
+                        onItemClick(flag);
+                        if (episode >= 0 && episode < flag.getEpisodes().size())
+                            onItemClick(flag.getEpisodes().get(episode));
+                    }
+
+                    @Override public void control(String action, long value) {
+                        if (player() == null || action == null) return;
+                        switch (action) {
+                            case "play" -> player().play();
+                            case "pause" -> player().pause();
+                            case "stop" -> player().stop();
+                            case "seek" -> player().seekTo(value);
+                            case "speed" -> player().setSpeed(value / 100f);
+                            case "fullscreen" -> enterFullscreen();
+                            case "inline" -> exitFullscreen();
+                            default -> { }
+                        }
+                    }
+                });
+            }
+        } catch (RuntimeException ignored) {
+            // 插槽失败不拖垮原生详情。
+        }
+        return false;
+    }
+
     private void setDetail(Vod item) {
+        if (vpmDispatchAndMount(item)) return;
         mSourceEpisodeSeasonCache.clear();
         mSourceVodName = item.getName();
         mVod = item;
@@ -9742,6 +9809,7 @@ private boolean runtimeSourceOnly;
 
     @Override
     protected void onDestroy() {
+        if (mVpmDetailMount != null) mVpmDetailMount.close();
         invalidateShortDramaQueue("destroy");
         cancelPendingEpisodeGridFocus();
         cancelPendingArrayFocus();

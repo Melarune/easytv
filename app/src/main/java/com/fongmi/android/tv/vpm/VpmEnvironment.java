@@ -31,7 +31,9 @@ final class VpmEnvironment implements ModuleEnvironment, HostServices {
             "page.toolbar", "page.edgeToEdge",
             "catalog", "catalog.live", "catalog.loading", "history", "favorites",
             "config", "config.module", "settings", "fonts",
-            "skin.exclusive", "vpn.restore");
+            "skin.exclusive", "vpn.restore", "content.handlers", "slots",
+            "detail.slots", "detail.content", "detail.playback", "menus",
+            "navigation", "home", "events", "dialogs", "dialogs.catalog");
 
     private final Context appContext;
     private final VpmRegistry.Record record;

@@ -304,7 +304,8 @@ public class VpmHostTest {
         assertTrue(contracts.containsAll(VpmEnvironment.SUPPORTED));
         assertTrue(VpmEnvironment.SUPPORTED.containsAll(Set.of(
                 "lifecycle", "catalog", "config.module", "fonts", "settings",
-                "skin.exclusive", "vpn.restore")));
+                "skin.exclusive", "vpn.restore", "content.handlers", "slots",
+                "detail.content", "navigation", "home", "events", "dialogs")));
         assertFalse(VpmEnvironment.SUPPORTED.contains("ui.bundled"));
         assertFalse(VpmEnvironment.SUPPORTED.contains("player.surface"));
     }
@@ -316,7 +317,7 @@ public class VpmHostTest {
         VpmEnvironment first = environment(app, root, "org.example.one");
         VpmEnvironment second = environment(app, root, "org.example.two");
         assertTrue(first.supports("lifecycle"));
-        assertFalse(first.supports("slots"));
+        assertTrue(first.supports("slots"));
         assertTrue(first.supports("catalog"));
         assertNotNull(first.tasks());
         assertEquals(new File(root, "data/org.example.one"), first.dataDirectory());
@@ -438,6 +439,45 @@ public class VpmHostTest {
         assertEquals("", VpmServices.moduleIdOfConfigUrl("https://example.com/vod.json"));
     }
 
+
+    @Test
+    public void slotFilteringRules() {
+        var content = new VpmManifest.SlotDecl("detail.content", "详情", "cinema", 10,
+                "", false, false, null);
+        var globalContent = new VpmManifest.SlotDecl("detail.content", "详情", "cinema", 10,
+                "", true, true, null);
+        var comment = new VpmManifest.SlotDecl("comment.actions", "影评", "reviews", 30,
+                "site-a", false, false, null);
+        // detail.content 默认只限本模块站源，global 才跨源。
+        assertTrue(VpmSlots.matches("org.example.skin", content,
+                "vpm:org.example.skin:acc", "", Set.of()));
+        assertFalse(VpmSlots.matches("org.example.skin", content, "site-a", "", Set.of()));
+        assertTrue(VpmSlots.matches("org.example.skin", globalContent,
+                "site-a", "org.example.skin", Set.of()));
+        // homeOnly 仅默认首页期间。
+        assertFalse(VpmSlots.matches("org.example.skin", globalContent,
+                "site-a", "org.example.other", Set.of()));
+        // site 精确匹配与祖先跳过。
+        assertTrue(VpmSlots.matches("org.example.reviews", comment, "site-a", "", Set.of()));
+        assertFalse(VpmSlots.matches("org.example.reviews", comment, "site-b", "", Set.of()));
+        assertFalse(VpmSlots.matches("org.example.reviews", comment,
+                "site-a", "", Set.of("org.example.reviews")));
+    }
+
+    @Test
+    public void slotSnapshotOnlyDisplayFields() throws Exception {
+        JSONObject media = new JSONObject()
+                .put("site", "s").put("id", "1").put("title", "片")
+                .put("url", "https://secret.example/play.m3u8")
+                .put("token", "secret");
+        JSONObject snapshot = VpmSlots.displaySnapshot(media, true);
+        assertEquals("片", snapshot.getString("title"));
+        assertFalse(snapshot.has("url"));
+        assertFalse(snapshot.has("token"));
+        assertTrue(snapshot.getBoolean("detail"));
+    }
+
+    // ---- 夹具 ----
 
     private VpmRegistry.Record record(String id, boolean lifecycle, boolean everEnabled)
             throws Exception {

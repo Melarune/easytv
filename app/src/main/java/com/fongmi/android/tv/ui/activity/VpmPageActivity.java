@@ -149,6 +149,24 @@ public class VpmPageActivity extends BaseActivity implements VpmPageSession.Cont
 
     private void pushPage(String route, String instanceId, boolean root) {
         VpmPageSession session = new VpmPageSession(this, mLoaded, route, instanceId);
+        if (root) {
+            String selection = getIntent().getStringExtra("selection");
+            if (selection != null && !selection.isEmpty()) {
+                try {
+                    session.setSelection(new org.json.JSONObject(selection));
+                } catch (Exception ignored) {
+                }
+            }
+            var content = com.fongmi.android.tv.vpm.VpmContent.fromIntent(this, getIntent(), () -> {
+                com.fongmi.android.tv.vpm.VpmContent.openOriginalDetail(this,
+                        getIntent().getStringExtra("contentSite"),
+                        getIntent().getStringExtra("contentId"),
+                        getIntent().getStringExtra("contentTitle"),
+                        getIntent().getStringExtra("contentPoster"));
+                finish();
+            });
+            if (content != null) session.setContentHost(content);
+        }
         View view;
         try {
             view = session.createView(root ? mSavedPageState : null);

@@ -1,6 +1,5 @@
-/* 独立页面会话：PageHost 的宿主实现，UI 与请求随页面销毁释放。
- * 阶段1未接入的能力（详情/播放/插槽/导航等）明确提示或抛 Unsupported，
- * 不模拟成功；supports() 也不声明这些能力。 */
+/* 页面会话：PageHost 宿主实现（独立页/内嵌插槽/Tab 共用），UI 与请求随销毁释放。
+ * 未适配能力返回 false/NONE，不模拟成功。 */
 package com.fongmi.android.tv.vpm;
 
 import android.app.Activity;
@@ -71,6 +70,14 @@ public final class VpmPageSession implements PageHost {
     private final Set<Future<?>> pending = ConcurrentHashMap.newKeySet();
     private final List<Consumer<Rect>> insetListeners = new ArrayList<>();
     private ModulePage page;
+    private ModulePage detailPage;
+    private com.fongmi.vodplus.module.detail.DetailHost detailHost;
+    private com.fongmi.vodplus.module.content.ContentHost contentHost;
+    private org.json.JSONObject selection = new org.json.JSONObject();
+    private boolean inlineSlot;
+    private java.util.Set<String> slotAncestors = java.util.Set.of();
+    private final java.util.List<AutoCloseable> subscriptions = new ArrayList<>();
+    private final java.util.List<com.fongmi.vodplus.module.slot.SlotHost> slotSessions = new ArrayList<>();
     private View view;
     private Rect safeInsets = new Rect();
     private volatile boolean destroyed;
@@ -89,11 +96,40 @@ public final class VpmPageSession implements PageHost {
     public boolean isDestroyed() { return destroyed; }
     public boolean isVisible() { return visible && !destroyed; }
 
+    public void setSelection(org.json.JSONObject value) {
+        selection = value == null ? new org.json.JSONObject() : value;
+    }
+
+    void setInlineSlot(boolean value) { inlineSlot = value; }
+    void setSlotAncestors(java.util.Set<String> value) { slotAncestors = value; }
+    java.util.Set<String> slotAncestors() { return slotAncestors; }
+
+    void setDetailPage(ModulePage page,
+                       com.fongmi.vodplus.module.detail.DetailHost detail) {
+        this.detailPage = page;
+        this.detailHost = detail;
+        VpmDetail.bindDetailSession(detail, this);
+    }
+
+    public void setContentHost(com.fongmi.vodplus.module.content.ContentHost content) {
+        this.contentHost = content;
+    }
+
+    void registerSlotSession(com.fongmi.vodplus.module.slot.SlotHost slots) {
+        slotSessions.add(slots);
+    }
+
     /** 主线程创建页面视图；返回 null 表示模块未提供该路由。 */
     public View createView(Bundle savedState) {
-        var provider = loaded.entry.pages();
-        if (provider == null) return null;
-        page = provider.create(route, instanceId);
+        if (contentHost != null) {
+            page = loaded.entry.onContentOpen(contentHost);
+        } else if (detailPage != null) {
+            page = detailPage;
+        } else {
+            var provider = loaded.entry.pages();
+            if (provider == null) return null;
+            page = provider.create(route, instanceId);
+        }
         if (page == null) return null;
         VpmHost.registerSession(this);
         view = page.createView(this, savedState);
@@ -153,6 +189,20 @@ public final class VpmPageSession implements PageHost {
         synchronized (insetListeners) {
             insetListeners.clear();
         }
+        for (AutoCloseable subscription : subscriptions) {
+            try {
+                subscription.close();
+            } catch (Exception ignored) {
+            }
+        }
+        subscriptions.clear();
+        for (var slots : slotSessions) {
+            try {
+                slots.close();
+            } catch (Exception ignored) {
+            }
+        }
+        slotSessions.clear();
         if (page != null) {
             try {
                 if (visible) page.onHidden();
@@ -164,6 +214,13 @@ public final class VpmPageSession implements PageHost {
             } catch (RuntimeException ignored) {
             }
             page = null;
+            if (contentHost != null) {
+                try {
+                    loaded.entry.onContentClose(contentHost);
+                } catch (RuntimeException ignored) {
+                }
+                contentHost = null;
+            }
         }
     }
 
@@ -220,11 +277,116 @@ public final class VpmPageSession implements PageHost {
     }
 
     @Override public void openDetail(String site, String id, String title, String poster) {
-        message("当前宿主未接入模块详情页");
+        if (destroyed) return;
+        com.fongmi.android.tv.ui.activity.VideoActivity.start(
+                container.activity(), site, id, title, poster);
+    }
+
+    @Override public void openContent(org.json.JSONObject item) {
+        if (destroyed || item == null) return;
+        if (!VpmContent.dispatchCard(container.activity(), item)) {
+            openDetail(item.optString("site"), item.optString("id"),
+                    item.optString("title"), item.optString("poster"));
+        }
+    }
+
+    @Override public com.fongmi.vodplus.module.content.ContentHost content() {
+        return contentHost;
+    }
+
+    @Override public org.json.JSONObject selection() {
+        try {
+            return new org.json.JSONObject(selection.toString());
+        } catch (Exception e) {
+            return new org.json.JSONObject();
+        }
+    }
+
+    @Override public boolean isInlineSlot() { return inlineSlot; }
+
+    @Override public com.fongmi.vodplus.module.slot.SlotHost slots(org.json.JSONObject media) {
+        return VpmSlots.session(container.activity(), this, media, detailHost);
     }
 
     @Override public void play(String url, String title) {
-        message("当前宿主未接入模块直接播放");
+        if (destroyed || url == null || url.isEmpty()) return;
+        com.fongmi.android.tv.ui.activity.VideoActivity.start(container.activity(), url);
+    }
+
+    @Override public void openMedia(com.fongmi.vodplus.module.media.ModuleMedia media) {
+        if (destroyed || media == null || media.lines.isEmpty()) {
+            throw new IllegalArgumentException("整剧推送为空");
+        }
+        // 以首线路首集直链进入宿主播放；动态取址由模块 resolve 后再 play。
+        var episode = media.lines.get(0).episodes.isEmpty()
+                ? null : media.lines.get(0).episodes.get(0);
+        if (episode == null || episode.dynamic || episode.resource.isEmpty())
+            throw new UnsupportedOperationException("动态取址整剧推送未适配");
+        play(episode.resource, media.title);
+    }
+
+    @Override public AutoCloseable listen(String event, Runnable callback) {
+        AutoCloseable subscription = VpmHost.listenEvent(event, () -> {
+            if (!destroyed) callback.run();
+        });
+        subscriptions.add(subscription);
+        return subscription;
+    }
+
+    @Override public com.fongmi.vodplus.module.navigation.NavigationHost navigation() {
+        return VpmNavigation.host(container.activity(), loaded.record);
+    }
+
+    @Override public boolean showDialog(String name) {
+        if (destroyed || !visible) return false;
+        return VpmNavigation.showDialog(container.activity(), this, name);
+    }
+
+    @Override public boolean showCategories(org.json.JSONArray types, int current,
+                                            IntConsumer selected) {
+        if (destroyed || types == null || types.length() == 0) return false;
+        String[] names = new String[types.length()];
+        for (int i = 0; i < types.length(); i++)
+            names[i] = types.optJSONObject(i) == null ? "" : types.optJSONObject(i).optString("name");
+        choose("分类", names, selected);
+        return true;
+    }
+
+    @Override public boolean showFilters(org.json.JSONArray filters,
+                                         Map<String, String> active,
+                                         java.util.function.BiConsumer<String, String> selected) {
+        if (destroyed || filters == null || filters.length() == 0) return false;
+        String[] names = new String[filters.length()];
+        for (int i = 0; i < filters.length(); i++)
+            names[i] = filters.optJSONObject(i) == null ? "" : filters.optJSONObject(i).optString("name");
+        choose("筛选", names, index -> {
+            org.json.JSONObject filter = filters.optJSONObject(index);
+            if (filter == null) return;
+            org.json.JSONArray values = filter.optJSONArray("values");
+            if (values == null || values.length() == 0) return;
+            String[] labels = new String[values.length()];
+            for (int i = 0; i < values.length(); i++)
+                labels[i] = values.optJSONObject(i) == null ? "" : values.optJSONObject(i).optString("name");
+            choose(filter.optString("name"), labels, valueIndex -> {
+                org.json.JSONObject value = values.optJSONObject(valueIndex);
+                selected.accept(filter.optString("key"),
+                        value == null ? "" : value.optString("value"));
+            });
+        });
+        return true;
+    }
+
+    @Override public void requestDesktopShortcut() {
+        VpmNavigation.requestShortcut(container.activity(), loaded.record);
+    }
+
+    @Override public Context moduleViewContext() {
+        return VpmNavigation.moduleViewContext(container.activity(), loaded);
+    }
+
+    @Override public Map<String, Integer> themeColors() {
+        return loaded.record.manifest.inheritHostTheme
+                ? VpmNavigation.themeColors(container.activity()) : Map.of();
     }
 
     @Override public void message(String text) {
@@ -238,20 +400,25 @@ public final class VpmPageSession implements PageHost {
     }
 
     @Override public void style(View view) {
-        // 页面 Context 即宿主主题 Context，控件创建时已继承主题，无需二次染色。
+        android.graphics.Typeface typeface = VpmServices.currentTypeface(container.activity());
+        if (typeface != null) applyTypeface(view, typeface);
+    }
+
+    private void applyTypeface(View view, android.graphics.Typeface typeface) {
+        if (view instanceof TextView text && !"font:local".equals(view.getTag())) {
+            text.setTypeface(typeface, text.getTypeface() == null
+                    ? android.graphics.Typeface.NORMAL : text.getTypeface().getStyle());
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) applyTypeface(group.getChildAt(i), typeface);
+        }
     }
 
     @Override public PageWidgets widgets() { return new Widgets(); }
 
     @Override
     public VpnControl vpn() {
-        return new VpnControl() {
-            @Override public void start(Bundle options, Consumer<Boolean> result) {
-                result.accept(false);
-            }
-            @Override public void stop() { }
-            @Override public boolean isRunning() { return false; }
-        };
+        return VpmVpn.control(this, loaded.record);
     }
 
     @Override public void launch(Intent intent, Consumer<ExternalResult> result) {
