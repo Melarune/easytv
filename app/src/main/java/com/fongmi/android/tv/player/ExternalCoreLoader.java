@@ -68,8 +68,16 @@ public final class ExternalCoreLoader {
     public static synchronized String ensure(Context context, String core, String abi) {
         File installed = installedDir(context, core, abi);
         if (installed != null) return null;
-        File zip = new File(packageDir(), core + "-" + abi + ".zip");
-        File sum = new File(packageDir(), core + "-" + abi + ".zip.sha256");
+        String zipName = core + "-" + abi + ".zip";
+        File dir = packageDir();
+        if (!new File(dir, zipName).isFile()) { // 新目录无包：回退旧版 ext/cores（旧包名与本包名各一份）
+            for (String pkg : new String[]{"com.silent.android.webhtv", "com.hjdhnx.android.easytv"}) {
+                File legacy = new File(android.os.Environment.getExternalStorageDirectory(), "Android/data/" + pkg + "/files/ext/cores");
+                if (new File(legacy, zipName).isFile()) { dir = legacy; break; }
+            }
+        }
+        File zip = new File(dir, zipName);
+        File sum = new File(dir, zipName + ".sha256");
         if (!zip.isFile()) return "缺少外置内核包: " + zip.getAbsolutePath();
         if (!sum.isFile()) return "缺少校验清单: " + sum.getAbsolutePath();
         try {

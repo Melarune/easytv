@@ -29,8 +29,10 @@ import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
+import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
@@ -290,6 +292,17 @@ public class VodConfig extends BaseConfig {
         if (isOriginPrivateLoad()) return;
         CspWarmup.schedule("vod-config-loaded");
         InterfaceAdRuleLearningService.schedule(getConfig().getDesc(), getConfig().getUrl(), getAds(), getRules());
+        warmEngines();
+    }
+
+    /** 配置含 py/js 站点时延迟到加载后后台预热引擎与字幕注册表，免首次点击/字幕页主线程付初始化成本。 */
+    private void warmEngines() {
+        boolean py = getSites().stream().anyMatch(site -> site.getApi() != null && site.getApi().contains(".py"));
+        boolean js = getSites().stream().anyMatch(site -> site.getApi() != null && site.getApi().contains(".js"));
+        App.post(() -> Task.execute(() -> {
+            BaseLoader.get().warm(py, js);
+            try { SubtitleProviderRegistry.get(); } catch (Throwable e) { SpiderDebug.log("warmup", e); }
+        }), 500);
     }
 
     private void checkJson(Config config, JsonObject object) throws Throwable {

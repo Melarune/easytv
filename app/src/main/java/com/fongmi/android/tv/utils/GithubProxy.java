@@ -144,6 +144,8 @@ public final class GithubProxy {
         @Override
         public String rewrite(String url) {
             String target = requireHttpsUrl(url);
+            // CNB 是国内镜像、本身直连可达，经 GitHub 代理绕一圈反而可能下不动。
+            if (target.startsWith("https://cnb.cool/")) return target;
             if (DIRECT.equals(id) || baseUrl.isEmpty()) return target;
             String prefix = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
             if (MODE_STRIP_SCHEME.equals(mode)) return prefix + target.substring("https://".length());

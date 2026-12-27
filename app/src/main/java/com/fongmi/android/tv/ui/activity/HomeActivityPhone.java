@@ -57,6 +57,7 @@ import com.fongmi.android.tv.ui.fragment.VodFragment;
 import com.fongmi.android.tv.utils.CrashRestartMode;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.ui.helper.FileChooser;
+import com.fongmi.android.tv.ui.helper.LegacyMigrationGuide;
 import com.fongmi.android.tv.utils.MobileWindow;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -119,6 +120,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         initFragment(savedInstanceState);
         if (savedInstanceState == null && getIntent().hasExtra(EXTRA_NAV_POSITION)) checkAction(getIntent());
         initConfig();
+        App.post(() -> LegacyMigrationGuide.check(this), 600);
     }
 
     @Override

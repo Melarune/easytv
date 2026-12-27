@@ -83,6 +83,7 @@ import com.fongmi.android.tv.service.Clock;
 import com.fongmi.android.tv.utils.CrashRestartMode;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.ui.helper.FileChooser;
+import com.fongmi.android.tv.ui.helper.LegacyMigrationGuide;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -204,6 +205,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private void initAfterFirstFrame() {
         SpiderDebug.log("startup", "home first frame cost=%sms", System.currentTimeMillis() - App.time());
         App.post(mDelayedInitConfig, 80);
+        App.post(() -> LegacyMigrationGuide.check(this), 600);
         App.post(mDelayedPermissionRequest, 1800);
         App.post(mDelayedDlnaStart, 2500);
     }

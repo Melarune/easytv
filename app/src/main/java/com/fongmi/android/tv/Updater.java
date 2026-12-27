@@ -60,6 +60,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
     private static final String TAG = "Updater";
     private static final String DEFAULT_RELEASE_NOTES = "手动触发 GitHub Actions 构建发布。";
     private static final String SOURCE_GITHUB = "github";
+    private static final String SOURCE_CNB = "cnb";
     private static final long GITHUB_REQUEST_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(4);
     private static final long UPDATE_CHECK_TIMEOUT_MS = GITHUB_REQUEST_TIMEOUT_MS * 5 + TimeUnit.SECONDS.toMillis(2);
     private static final Map<String, String> GITHUB_API_HEADERS = Map.of("Accept", "application/vnd.github+json", "X-GitHub-Api-Version", "2022-11-28");
@@ -182,7 +183,13 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         String manifestName = getManifestName(channel);
         Update update = readUpdate(channel, Github.getChannelAsset(manifestName), SOURCE_GITHUB);
         if (update.hasManifest()) return update;
-        if (Update.CHANNEL_BETA.equals(channel)) return getGithubBetaUpdate(channel);
+        if (Update.CHANNEL_BETA.equals(channel)) {
+            // CNB 镜像与旧 WebHTV 共用仓库，未同步易影视 beta 前清单还是旧包的
+            // （包名不符、versionCode 远大于本包），只认 easytv- 的 APK 才采用。
+            update = readUpdate(channel, Github.getCnbMirrorAsset(manifestName), SOURCE_CNB);
+            if (update.hasManifest() && (update.apk + update.githubUrl).contains("easytv-")) return update;
+            return getGithubBetaUpdate(channel);
+        }
         update = readUpdate(channel, Github.getGithubLatestAsset(manifestName), SOURCE_GITHUB);
         if (update.hasManifest()) return update;
         return getGithubStableUpdate(channel);
@@ -264,6 +271,9 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
             parseDownloads(object, update);
             if (TextUtils.isEmpty(update.githubUrl)) update.githubUrl = getGithubApkUrl(update);
             update.apkUrl = getApkUrl(update, source);
+            // 下载路由只读 githubUrl；CNB 清单必须把路由切到 CNB 地址，
+            // 否则清单读到了、APK 还是回 GitHub 下，兜底等于没兜。
+            if (SOURCE_CNB.equals(source)) update.githubUrl = update.apkUrl;
             if (isDefaultReleaseNotes(update.notes)) update.notes = "";
             if (TextUtils.isEmpty(update.notes) && TextUtils.isEmpty(update.desc)) {
                 String notes = TextUtils.isEmpty(fallbackNotes) ? getReleaseNotes(update.name) : fallbackNotes;
@@ -331,6 +341,7 @@ public class Updater implements UpdateTransfer.Callback, UpdateListener {
         String apk = TextUtils.isEmpty(update.apk) ? getDefaultApkName(update.channel) : update.apk;
         if (SOURCE_GITHUB.equals(source) && !TextUtils.isEmpty(update.name)) return Github.getGithubReleaseAsset(update.name, getFileName(apk, update.channel));
         if (apk.startsWith("http://") || apk.startsWith("https://")) return apk;
+        if (SOURCE_CNB.equals(source) && !TextUtils.isEmpty(update.name)) return Github.getCnbReleaseAsset(update.name, getFileName(apk, update.channel));
         return Github.getGithubLatestAsset(apk);
     }
 

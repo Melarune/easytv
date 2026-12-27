@@ -30,13 +30,20 @@ fi
 
 release_download_base="${CNB_WEB_ENDPOINT}/${CNB_REPO_SLUG}/-/releases/download/${CNB_RELEASE_TAG}"
 for manifest in "${json_files[@]}"; do
-  apk_name="$(basename "${manifest%.json}.apk")"
-  if [ ! -f "${DIST_DIR}/${apk_name}" ]; then
-    echo "::error title=APK missing::No APK matches ${manifest}."
+  # 清单名是运行时契约（<mode>-<abi>[-full][-beta].json），APK 是友好名
+  # （easytv-<版本>-b<code>-<abi>[-full].apk），两者对不上，不能由清单名推 APK 名，
+  # 只能从清单 apk 字段的 URL 取文件名。
+  apk_url="$(jq -r '.apk // empty' "${manifest}")"
+  apk_name="$(basename "${apk_url%%\?*}")"
+  if [ -z "${apk_name}" ] || [ ! -f "${DIST_DIR}/${apk_name}" ]; then
+    echo "::error title=APK missing::No APK matches ${manifest} (apk=${apk_url})."
     exit 1
   fi
   temp_manifest="$(mktemp)"
-  jq --arg apk "${release_download_base}/${apk_name}" '.apk = $apk' "${manifest}" > "${temp_manifest}"
+  # App 下载路由读 downloads.github.url，只改 apk 字段会让 CNB 清单仍回 GitHub 下载。
+  jq --arg apk "${release_download_base}/${apk_name}" \
+    '.apk = $apk | if .downloads.github then .downloads.github.url = $apk else . end' \
+    "${manifest}" > "${temp_manifest}"
   mv "${temp_manifest}" "${manifest}"
 done
 

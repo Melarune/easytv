@@ -1139,6 +1139,9 @@
     <string name="backup_success">Backup successful</string>
     <string name="backup_fail">Backup failed</string>
     <string name="backup_permission_denied">Storage permission is required to back up or restore data</string>
+    <string name="legacy_migration_title">Migrate from WebHTV</string>
+    <string name="legacy_migration_message">WebHTV is installed on this device. EasyTV uses a new package name, so your config, history and settings were not carried over automatically.\n\n1. In WebHTV, open Settings and export a backup.\n2. Come back here and tap the button below to restore that backup.</string>
+    <string name="legacy_migration_restore">Restore backup</string>
 
     <!-- Device Sync -->
     <string name="device_select">Select devices</string>

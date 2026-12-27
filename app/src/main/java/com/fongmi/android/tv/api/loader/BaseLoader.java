@@ -121,6 +121,9 @@ public class BaseLoader {
         }
     }
 
+    /** 后台预热 py/js 引擎（调用方保证不在主线程）；各 loader 自带幂等。 */
+    public void warm(boolean py, boolean js) { if (py) pyLoader.warm(); if (js) jsLoader.warm(); }
+
     public Spider getSpider(String key, String api, String ext, String jar) {
         return getSpider("", key, api, ext, jar);
     }
