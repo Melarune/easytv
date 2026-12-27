@@ -7,12 +7,12 @@
     <string name="detail_tmdb_rematch">TMDB</string>
     <string name="collect_result">Search results for <xliff:g name="name">%s</xliff:g></string>
     <string name="timer_delay">Delay 5 minutes</string>
-    <string name="push_info">使用手机扫描二维码，或于浏览器访问地址\n<xliff:g name="name">%s</xliff:g></string>
-    <string name="push_clip">推送剪贴板内容</string>
-    <string name="home_history">最近观看</string>
-    <string name="dialog_delete_record">删除全部记录？</string>
-    <string name="dialog_delete_history">观看记录将会全部删除。</string>
-    <string name="device_scan">请扫描 WebHTV 二维码进行绑定</string>
+    <string name="push_info">Scan QR Code or enter the URL in browser\n<xliff:g name="name">%s</xliff:g></string>
+    <string name="push_clip">Push clipboard content</string>
+    <string name="home_history">History</string>
+    <string name="dialog_delete_record">Delete all records?</string>
+    <string name="dialog_delete_history">All history records will be removed.</string>
+    <string name="device_scan">Please scan WebHTV QRCode to bind</string>
     <string name="timer_cancel">Cancel timer</string>
     <string name="timer_60">1 hour</string>
     <string name="timer_5">5 minutes</string>

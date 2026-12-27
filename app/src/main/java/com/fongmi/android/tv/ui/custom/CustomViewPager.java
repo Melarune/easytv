@@ -19,6 +19,16 @@ public class CustomViewPager extends ViewPager {
     }
 
     @Override
+    public void setCurrentItem(int item) {
+        // snapshot leanback 版无动画切换（遥控切分类焦点跟随）；触屏保留默认动画。
+        if (com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()) {
+            super.setCurrentItem(item, false);
+        } else {
+            super.setCurrentItem(item);
+        }
+    }
+
+    @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
         try {
             return super.onInterceptTouchEvent(ev);

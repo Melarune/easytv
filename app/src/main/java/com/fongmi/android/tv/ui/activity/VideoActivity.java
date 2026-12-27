@@ -166,10 +166,12 @@ public class VideoActivity extends AppCompatActivity {
     }
 
     public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, TmdbItem tmdbItem, String wallPic, String content) {
-        // 这个重载只有 TV 侧有（末尾是 long launch）；触屏侧对应位置是 String searchKeyword，
-        // 语义不是同一个入口，所以不做分派。
-        VideoActivityTv.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
-        VideoActivityPhone.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
+        // 阅读器回退入口：按形态二选一，连调两侧会双开两个播放页叠栈。
+        if (DeviceModePolicy.current().isTv()) {
+            VideoActivityTv.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
+        } else {
+            VideoActivityPhone.startSkippingDispatch(activity, key, id, name, pic, mark, collect, tmdbItem, wallPic, content);
+        }
     }
 
     public static void startSkippingDispatch(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast, TmdbItem tmdbItem, String wallPic, String content, long launch) {

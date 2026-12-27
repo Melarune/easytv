@@ -16,6 +16,8 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !isBootAction(intent.getAction())) return;
+        // snapshot 只有 leanback 包有此接收器；单包化后手机开机不应预加载直播配置。
+        if (!com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()) return;
         registerCallback();
     }
 

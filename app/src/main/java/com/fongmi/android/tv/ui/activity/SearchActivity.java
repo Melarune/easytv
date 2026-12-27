@@ -111,7 +111,20 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
     }
 
     public static void directFromHistory(Activity activity, HistoryView history, String keyword, int targetCid) {
-        com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFromHistory(activity, history, keyword, targetCid);
+        if (com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()) {
+            com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFromHistory(activity, history, keyword, targetCid);
+            return;
+        }
+        // 触屏恢复 snapshot mobile 路径：进本页装 CollectFragmentPhone，不要误入 TV 横屏 CollectActivity。
+        Intent intent = new Intent(activity, SearchActivity.class);
+        intent.putExtra("keyword", keyword == null || keyword.isEmpty() ? history.getVodName() : keyword);
+        intent.putExtra("pic", history.getVodPic());
+        intent.putExtra("wallPic", history.getWallPic());
+        intent.putExtra("direct", true);
+        intent.putExtra("historyResumeCid", history.getCid());
+        intent.putExtra("historyResumeKey", com.fongmi.android.tv.playback.HistoryResumePayload.encode(history));
+        intent.putExtra("historyResumeTargetCid", targetCid);
+        activity.startActivity(intent);
     }
 
     public static void direct(Activity activity, String keyword) {
@@ -119,7 +132,17 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
     }
 
     public static void direct(Activity activity, String keyword, String siteKey, String pic, String wallPic) {
-        com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFull(activity, keyword, siteKey, null, pic, wallPic);
+        if (com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()) {
+            com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFull(activity, keyword, siteKey, null, pic, wallPic);
+            return;
+        }
+        Intent intent = new Intent(activity, SearchActivity.class);
+        intent.putExtra("keyword", keyword);
+        intent.putExtra("siteKey", siteKey);
+        intent.putExtra("pic", pic);
+        intent.putExtra("wallPic", wallPic);
+        intent.putExtra("direct", true);
+        activity.startActivity(intent);
     }
 
     private String getKeyword() {
@@ -447,7 +470,17 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
     }
 
     @Override
+    protected void onBackInvoked() {
+        if (!isTv() && getSupportFragmentManager().getBackStackEntryCount() > 0) {
+            getSupportFragmentManager().popBackStack();
+        } else {
+            super.onBackInvoked();
+        }
+    }
+
+    @Override
     public void showDialog() {
+        if (!isTv()) return;
         SiteDialogTv.create().search().show(this);
     }
 
@@ -458,6 +491,8 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // 手机分支不给 TV 的 mBinding 赋值，物理键必须走默认分发，否则 findFocus 解引用 NPE。
+        if (!isTv()) return super.dispatchKeyEvent(event);
         if (KeyUtil.isMenuKey(event)) showDialog();
         if (KeyUtil.isActionDown(event) && findFocus(event)) return true;
         return super.dispatchKeyEvent(event);

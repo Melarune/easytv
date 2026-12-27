@@ -164,7 +164,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
                 return com.fongmi.android.tv.setting.PlayerSetting.getCustomAspectRatio();
             }
             @Override public void reloadConfigsAfterRestore() {
-                com.fongmi.android.tv.api.config.VodConfig.get().clear("app-backup").init().load(null);
+                com.fongmi.android.tv.api.config.VodConfig.get().clear("app-backup").init().load();
                 com.fongmi.android.tv.api.config.LiveConfig.get().clear().init().load();
                 com.fongmi.android.tv.api.config.WallConfig.get().initPreservingSelection().load();
             }
