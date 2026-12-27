@@ -169,3 +169,11 @@
 
 # sherpa-onnx JNI resolves Java class and method names directly.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# VPM 扩展模块宿主（阶段1）：外部模块直接链接 SDK，发布版须保留公开符号与共享爬虫契约。
+# 内容与技能包 sdk/consumer-rules.pro 一致；spider-api.jar 不重复打包，宿主 catvod 提供实现。
+-keep class com.fongmi.vodplus.module.** { public *; protected *; }
+-keep class com.fongmi.legado.LegadoInteraction** { *; }
+-keep class com.fongmi.legado.LegadoImageRequest { *; }
+-keep class com.github.catvod.** { *; }
+-keep class com.fongmi.android.tv.vpm.** { *; }

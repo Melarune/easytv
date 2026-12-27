@@ -1,0 +1,621 @@
+public interface com.fongmi.vodplus.module.BrowserProvider {
+  public abstract com.fongmi.vodplus.module.BrowserSession create(java.lang.String) throws java.lang.Exception;
+  public abstract boolean showVerificationWindow();
+  public abstract int tabLimit();
+}
+public interface com.fongmi.vodplus.module.BrowserSession extends java.lang.AutoCloseable {
+  public abstract org.json.JSONObject open(java.lang.String, java.util.Map<java.lang.String, java.lang.String>, boolean, long) throws java.lang.Exception;
+  public abstract java.lang.Object evaluate(java.lang.String, long) throws java.lang.Exception;
+  public abstract org.json.JSONObject responseHeaders() throws java.lang.Exception;
+  public abstract java.lang.String cookie(java.lang.String) throws java.lang.Exception;
+  public abstract void visible(boolean) throws java.lang.Exception;
+  public abstract boolean isVisible();
+  public abstract void close();
+}
+public interface com.fongmi.vodplus.module.CrawlerEngine {
+  public default java.lang.String normalizeConfig(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract boolean supports(com.fongmi.vodplus.module.SourceRequest);
+  public abstract com.github.catvod.crawler.Spider create(com.fongmi.vodplus.module.SourceRequest) throws java.lang.Exception;
+  public default com.fongmi.vodplus.module.PlaybackSession playback(java.lang.String, java.lang.String, java.lang.String);
+  public default void release(java.lang.String);
+  public default void clear();
+  public default void recent(java.lang.String);
+  public default java.lang.Object[] proxy(java.lang.String, java.util.Map<java.lang.String, java.lang.String>) throws java.lang.Exception;
+  public default boolean isReadingSource(java.lang.String);
+}
+public final class com.fongmi.vodplus.module.ExternalResult {
+  public final int resultCode;
+  public final android.content.Intent data;
+  public com.fongmi.vodplus.module.ExternalResult(int, android.content.Intent);
+}
+public final class com.fongmi.vodplus.module.HostDialog {
+  public static final java.lang.String VOD_SITES = "vod.sites";
+  public static final java.lang.String VOD_SITE_SETTINGS = "vod.siteSettings";
+  public static final java.lang.String VOD_ROUTES = "vod.routes";
+  public static final java.lang.String VOD_CONFIG = "vod.config";
+  public static final java.lang.String VOD_EDIT = "vod.edit";
+  public static final java.lang.String VOD_HISTORY = "vod.history";
+  public static final java.lang.String LIVE_SOURCES = "live.sources";
+  public static final java.lang.String LIVE_CONFIG = "live.config";
+  public static final java.lang.String LIVE_EDIT = "live.edit";
+  public static final java.lang.String LIVE_HISTORY = "live.history";
+  public static final java.lang.String WALL_CONFIG = "wall.config";
+  public static final java.lang.String WALL_EDIT = "wall.edit";
+  public static final java.lang.String WALL_HISTORY = "wall.history";
+  public static final java.lang.String OPEN_LINK = "play.link";
+  public static final java.lang.String REMOTE = "remote";
+  public static final java.lang.String REMOTE_SETTINGS = "remote.settings";
+  public static final java.lang.String BOTTOM_NAVIGATION = "navigation.bottom";
+  public static final java.lang.String DEFAULT_PLAYER = "settings.player";
+  public static final java.lang.String DEFAULT_SPEED = "settings.speed";
+  public static final java.lang.String THEME = "theme.address";
+  public static final java.lang.String THEME_EDITOR = "theme.editor";
+  public static final java.lang.String THEME_MARKET = "theme.market";
+  public static final java.lang.String THEME_HISTORY = "theme.history";
+  public static final java.lang.String THEME_FAVORITES = "theme.favorites";
+  public static final java.lang.String PLAYBACK_ROUTES = "detail.routes";
+  public static final java.lang.String EPISODES = "detail.episodes";
+  public static final java.lang.String PLAYER_SETTINGS = "detail.settings";
+  public static final java.lang.String PLAYER_ENGINE = "detail.engine";
+  public static final java.lang.String SUBTITLES = "detail.subtitles";
+  public static final java.lang.String AUDIO_TRACKS = "detail.audioTracks";
+  public static final java.lang.String VIDEO_TRACKS = "detail.videoTracks";
+  public static final java.lang.String DANMAKU = "detail.danmaku";
+  public static final java.lang.String CAST = "detail.cast";
+  public static final java.lang.String DOWNLOAD = "detail.download";
+  public static final java.lang.String MEDIA_INFO = "detail.info";
+}
+public final class com.fongmi.vodplus.module.HostEvent {
+  public static final java.lang.String CONFIG_CHANGED = "config";
+  public static final java.lang.String SITE_CHANGED = "site";
+  public static final java.lang.String LIVE_CHANGED = "live";
+  public static final java.lang.String THEME_CHANGED = "theme";
+  public static final java.lang.String FONT_CHANGED = "font";
+  public static final java.lang.String SETTING_CHANGED = "settings";
+  public static final java.lang.String HISTORY_CHANGED = "history";
+  public static final java.lang.String FAVORITE_CHANGED = "favorites";
+  public static final java.lang.String PLAYBACK_CHANGED = "playback";
+  public static final java.lang.String EPISODE_CHANGED = "episode";
+  public static final java.lang.String MODULE_CHANGED = "modules";
+  public static final java.lang.String NAVIGATION_CHANGED = "navigation";
+  public static final java.lang.String HOME_CHANGED = "home";
+}
+public interface com.fongmi.vodplus.module.HostServices {
+  public abstract void log(java.lang.String, java.lang.String);
+  public abstract java.lang.String request(java.lang.String, java.lang.String, java.util.Map<java.lang.String, java.lang.String>, java.lang.String) throws java.lang.Exception;
+  public abstract void registerSource(com.fongmi.vodplus.module.ModuleSource);
+  public abstract void removeSource(java.lang.String, java.lang.String);
+  public default void showModulePage(java.lang.String, java.lang.String, java.lang.String);
+}
+public interface com.fongmi.vodplus.module.MediaCard {
+  public abstract android.view.View view();
+  public abstract void bind(java.lang.String, java.lang.String, java.lang.String, int, java.lang.Runnable);
+  public abstract void recycle();
+}
+public interface com.fongmi.vodplus.module.ModuleEntry {
+  public static final int API_VERSION = 12;
+  public static final int MIN_SUPPORTED_VERSION = 3;
+  public abstract void attach(com.fongmi.vodplus.module.ModuleEnvironment) throws java.lang.Exception;
+  public default com.fongmi.vodplus.module.CrawlerEngine engine();
+  public default com.fongmi.vodplus.module.PageProvider pages();
+  public default com.fongmi.vodplus.module.BrowserProvider browser();
+  public default com.fongmi.vodplus.module.VpnSession createVpn();
+  public default java.util.List<com.fongmi.vodplus.module.ModuleTab> tabs();
+  public default void onProxySettingsChanged();
+  public default void stopProxy();
+  public default void onProxyEnabled();
+  public default com.fongmi.vodplus.module.detail.DetailProvider detail();
+  public default com.fongmi.vodplus.module.media.MediaResolver media();
+  public default void onInstall() throws java.lang.Exception;
+  public default void onUpdate(int) throws java.lang.Exception;
+  public default void onEnable() throws java.lang.Exception;
+  public default void onHostReady() throws java.lang.Exception;
+  public default void onHostForeground();
+  public default void onHostBackground();
+  public default void onTrimMemory(int);
+  public default void onDisable() throws java.lang.Exception;
+  public default void onUninstall() throws java.lang.Exception;
+  public default com.fongmi.vodplus.module.ModulePage onContentOpen(com.fongmi.vodplus.module.content.ContentHost);
+  public default void onContentClose(com.fongmi.vodplus.module.content.ContentHost);
+  public default void close() throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.ModuleEnvironment {
+  public abstract java.lang.String moduleId();
+  public abstract java.lang.String abi();
+  public abstract android.content.Context context();
+  public abstract java.io.File assetsDirectory();
+  public abstract java.io.File nativeDirectory();
+  public abstract java.io.File dataDirectory();
+  public default java.io.File archive();
+  public abstract com.fongmi.vodplus.module.HostServices host();
+  public default boolean supports(java.lang.String);
+  public default com.fongmi.vodplus.module.catalog.CatalogHost catalog();
+  public default com.fongmi.vodplus.module.settings.SettingsHost settings();
+  public default com.fongmi.vodplus.module.settings.ConfigHost config();
+  public default com.fongmi.vodplus.module.font.FontHost fonts();
+  public default com.fongmi.vodplus.module.ModuleTasks tasks();
+  public default com.fongmi.vodplus.module.VpnRestore vpn();
+  public default com.fongmi.vodplus.module.ProxyHost proxy();
+}
+public interface com.fongmi.vodplus.module.ModulePage {
+  public abstract android.view.View createView(com.fongmi.vodplus.module.PageHost, android.os.Bundle);
+  public default java.lang.String title();
+  public default boolean showHostToolbar();
+  public default boolean edgeToEdge();
+  public default void onVisible();
+  public default void onHidden();
+  public default boolean onBack();
+  public default void saveState(android.os.Bundle);
+  public default void destroy();
+}
+public abstract class com.fongmi.vodplus.module.ModuleProcessService extends android.app.Service {
+  public com.fongmi.vodplus.module.ModuleProcessService();
+  public final void attachModule(android.content.Context, android.app.Service);
+}
+public final class com.fongmi.vodplus.module.ModuleSource {
+  public final java.lang.String moduleId;
+  public final java.lang.String instanceId;
+  public final java.lang.String name;
+  public final java.lang.String api;
+  public final java.lang.String extension;
+  public com.fongmi.vodplus.module.ModuleSource(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+}
+public final class com.fongmi.vodplus.module.ModuleTab {
+  public final java.lang.String id;
+  public final java.lang.String title;
+  public final java.lang.String route;
+  public final java.lang.String iconPath;
+  public com.fongmi.vodplus.module.ModuleTab(java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+}
+public interface com.fongmi.vodplus.module.ModuleTasks {
+  public abstract boolean isActive();
+  public default com.fongmi.vodplus.module.ModuleTasks$Handle execute(java.lang.Runnable);
+  public abstract com.fongmi.vodplus.module.ModuleTasks$Handle schedule(java.lang.Runnable, long, java.util.concurrent.TimeUnit);
+  public abstract com.fongmi.vodplus.module.ModuleTasks$Handle scheduleAtFixedRate(java.lang.Runnable, long, long, java.util.concurrent.TimeUnit);
+  public abstract com.fongmi.vodplus.module.ModuleTasks$Handle onNetworkChanged(java.util.function.Consumer<java.lang.Boolean>);
+  public abstract void cancelAll();
+}
+public interface com.fongmi.vodplus.module.ModuleTasks$Handle extends java.lang.AutoCloseable {
+  public abstract void cancel();
+  public default void close();
+}
+public final class com.fongmi.vodplus.module.ModuleUi {
+  public static int dp(android.content.Context, int);
+  public static android.widget.LinearLayout column(android.content.Context);
+  public static android.widget.Button button(android.content.Context, java.lang.String, java.lang.Runnable);
+  public static android.widget.Button primary(android.content.Context, java.lang.String, java.lang.Runnable);
+  public static android.widget.RadioButton radio(android.content.Context, java.lang.String);
+  public static android.widget.TextView panelTitle(android.content.Context, java.lang.String);
+  public static android.widget.Button textButton(android.content.Context, java.lang.String, java.lang.Runnable);
+  public static android.view.View tabs(android.content.Context, java.lang.String[], int, java.util.function.IntConsumer);
+  public static android.view.View card(android.content.Context, android.view.View, java.lang.Runnable);
+  public static android.widget.TextView label(android.content.Context, java.lang.CharSequence, com.fongmi.vodplus.module.PageWidgets$Text);
+  public static android.view.View assistChip(android.content.Context, java.lang.String);
+  public static com.fongmi.vodplus.module.ModuleUi$Input input(android.content.Context, java.lang.String, java.lang.String, boolean);
+}
+public final class com.fongmi.vodplus.module.ModuleUi$Input {
+  public final android.widget.LinearLayout view;
+  public final android.widget.EditText editor;
+  public java.lang.String text();
+}
+public final class com.fongmi.vodplus.module.NativeLibraries {
+  public static void install(com.fongmi.vodplus.module.NativeLibraries$Provider);
+  public static void loadLibrary(java.lang.String);
+  public static java.io.File asset(java.lang.String) throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.NativeLibraries$Provider {
+  public abstract boolean load(java.lang.String) throws java.lang.Exception;
+  public abstract java.io.File asset(java.lang.String) throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.PageHost {
+  public abstract android.content.Context context();
+  public default android.content.Context moduleViewContext();
+  public default java.util.Map<java.lang.String, java.lang.Integer> themeColors();
+  public abstract com.fongmi.vodplus.module.ModuleEnvironment environment();
+  public abstract java.lang.String instanceId();
+  public default boolean isVodHome();
+  public default android.graphics.Rect safeInsets();
+  public default java.lang.AutoCloseable onSafeInsetsChanged(java.util.function.Consumer<android.graphics.Rect>);
+  public default boolean setToolbarActions(android.view.View);
+  public default boolean isInlineSlot();
+  public default com.fongmi.vodplus.module.slot.SlotHost slots(org.json.JSONObject);
+  public abstract void openPage(java.lang.String, java.lang.String);
+  public abstract void openSheet(java.lang.String, java.lang.String);
+  public abstract void back();
+  public default com.fongmi.vodplus.module.content.ContentHost content();
+  public abstract void openDetail(java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+  public default void openContent(org.json.JSONObject);
+  public abstract void play(java.lang.String, java.lang.String);
+  public default boolean playTrailer(java.lang.String, java.lang.String);
+  public default org.json.JSONObject selection();
+  public default com.fongmi.vodplus.module.navigation.NavigationHost navigation();
+  public default void openMedia(com.fongmi.vodplus.module.media.ModuleMedia);
+  public default boolean isCatalogLoading();
+  public default java.lang.AutoCloseable listen(java.lang.String, java.lang.Runnable);
+  public default boolean systemBars(int, int, boolean);
+  public default com.fongmi.vodplus.module.player.PlayerSurface musicPlayer();
+  public abstract void message(java.lang.String);
+  public abstract void image(java.lang.String, android.widget.ImageView);
+  public default void artwork(java.lang.String, android.widget.ImageView);
+  public abstract void style(android.view.View);
+  public abstract com.fongmi.vodplus.module.PageWidgets widgets();
+  public abstract com.fongmi.vodplus.module.VpnControl vpn();
+  public abstract void launch(android.content.Intent, java.util.function.Consumer<com.fongmi.vodplus.module.ExternalResult>);
+  public abstract void permissions(java.lang.String[], java.util.function.Consumer<java.util.Map<java.lang.String, java.lang.Boolean>>);
+  public default boolean showDialog(java.lang.String);
+  public default boolean showCategories(org.json.JSONArray, int, java.util.function.IntConsumer);
+  public default boolean showFilters(org.json.JSONArray, java.util.Map<java.lang.String, java.lang.String>, java.util.function.BiConsumer<java.lang.String, java.lang.String>);
+  public abstract void dialog(java.lang.String, android.view.View, java.lang.String, java.lang.Runnable);
+  public default void actions(java.lang.String, java.lang.String[], android.graphics.drawable.Drawable[], java.util.function.IntConsumer);
+  public abstract void choose(java.lang.String, java.lang.String[], java.util.function.IntConsumer);
+  public default void requestDesktopShortcut();
+  public abstract <T> void request(java.util.concurrent.Callable<T>, java.util.function.Consumer<T>, java.util.function.Consumer<java.lang.Throwable>);
+}
+public interface com.fongmi.vodplus.module.PageProvider {
+  public abstract com.fongmi.vodplus.module.ModulePage create(java.lang.String, java.lang.String);
+  public default java.lang.String settingsRoute();
+  public default java.lang.String homeRoute(java.lang.String);
+  public default boolean supportsVodPlacement();
+  public default boolean settingsAsSheet();
+  public default boolean opensAsSheet(java.lang.String);
+  public default boolean supportsSourceDetail();
+}
+public interface com.fongmi.vodplus.module.PageWidgets {
+  public abstract android.widget.TextView text(java.lang.String, com.fongmi.vodplus.module.PageWidgets$Text);
+  public abstract android.widget.TextView chip(java.lang.String, java.lang.Runnable);
+  public abstract android.widget.ImageView icon(com.fongmi.vodplus.module.PageWidgets$Icon, java.lang.String, java.lang.Runnable);
+  public abstract android.widget.EditText search(java.lang.String);
+  public abstract void surface(android.view.View);
+  public abstract android.graphics.drawable.Drawable vector(java.lang.String, int);
+  public abstract android.view.View categories(java.util.List<java.lang.String>, int, java.util.function.IntConsumer);
+  public default android.view.View recommendations(org.json.JSONArray);
+  public abstract void mediaSurface(android.view.View);
+  public abstract void floatingAction(android.widget.TextView);
+  public abstract com.fongmi.vodplus.module.MediaCard mediaCard(int, int);
+}
+public final class com.fongmi.vodplus.module.PageWidgets$Icon extends java.lang.Enum<com.fongmi.vodplus.module.PageWidgets$Icon> {
+  public static final com.fongmi.vodplus.module.PageWidgets$Icon SEARCH;
+  public static final com.fongmi.vodplus.module.PageWidgets$Icon SETTINGS;
+  public static final com.fongmi.vodplus.module.PageWidgets$Icon REFRESH;
+  public static final com.fongmi.vodplus.module.PageWidgets$Icon BACK;
+  public static final com.fongmi.vodplus.module.PageWidgets$Icon FORWARD;
+  public static com.fongmi.vodplus.module.PageWidgets$Icon[] values();
+  public static com.fongmi.vodplus.module.PageWidgets$Icon valueOf(java.lang.String);
+}
+public final class com.fongmi.vodplus.module.PageWidgets$Text extends java.lang.Enum<com.fongmi.vodplus.module.PageWidgets$Text> {
+  public static final com.fongmi.vodplus.module.PageWidgets$Text TITLE;
+  public static final com.fongmi.vodplus.module.PageWidgets$Text HEADING;
+  public static final com.fongmi.vodplus.module.PageWidgets$Text BODY;
+  public static final com.fongmi.vodplus.module.PageWidgets$Text SECONDARY;
+  public static final com.fongmi.vodplus.module.PageWidgets$Text CAPTION;
+  public static com.fongmi.vodplus.module.PageWidgets$Text[] values();
+  public static com.fongmi.vodplus.module.PageWidgets$Text valueOf(java.lang.String);
+}
+public interface com.fongmi.vodplus.module.PlaybackSession {
+  public abstract void report(com.fongmi.vodplus.module.PlaybackSession$Event, long, boolean);
+}
+public final class com.fongmi.vodplus.module.PlaybackSession$Event extends java.lang.Enum<com.fongmi.vodplus.module.PlaybackSession$Event> {
+  public static final com.fongmi.vodplus.module.PlaybackSession$Event START;
+  public static final com.fongmi.vodplus.module.PlaybackSession$Event PROGRESS;
+  public static final com.fongmi.vodplus.module.PlaybackSession$Event STOP;
+  public static com.fongmi.vodplus.module.PlaybackSession$Event[] values();
+  public static com.fongmi.vodplus.module.PlaybackSession$Event valueOf(java.lang.String);
+}
+public interface com.fongmi.vodplus.module.ProxyHost {
+  public static final java.lang.String PREFERENCES = "proxy";
+  public static final java.lang.String PORT = "port";
+  public static final java.lang.String BYPASS = "bypass";
+  public static final int DEFAULT_PORT = 7890;
+  public abstract int port();
+  public abstract boolean enabled();
+  public abstract java.util.Map<java.lang.String, java.lang.String> scopes();
+  public abstract java.util.Set<java.lang.String> excluded();
+  public abstract void exclude(java.util.Set<java.lang.String>);
+  public abstract void resumeInternal(boolean);
+  public abstract void connected(int, boolean);
+  public abstract void disconnected();
+}
+public final class com.fongmi.vodplus.module.SourceRequest {
+  public final java.lang.String key;
+  public final java.lang.String api;
+  public final java.lang.String extension;
+  public final java.lang.String jar;
+  public final java.lang.String language;
+  public com.fongmi.vodplus.module.SourceRequest(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String);
+}
+public interface com.fongmi.vodplus.module.VodHomeActions {
+  public abstract void showFilters();
+  public abstract void scrollToTop();
+}
+public interface com.fongmi.vodplus.module.VpnControl {
+  public abstract void start(android.os.Bundle, java.util.function.Consumer<java.lang.Boolean>);
+  public default boolean allowRestore(boolean);
+  public abstract void stop();
+  public abstract boolean isRunning();
+}
+public interface com.fongmi.vodplus.module.VpnHost {
+  public abstract android.net.VpnService$Builder builder();
+  public abstract android.os.ParcelFileDescriptor establish(android.net.VpnService$Builder) throws java.lang.Exception;
+  public abstract boolean protect(int);
+  public abstract boolean protect(java.net.Socket);
+  public abstract boolean protect(java.net.DatagramSocket);
+  public abstract boolean setUnderlyingNetworks(android.net.Network[]);
+  public abstract void status(java.lang.String);
+  public abstract void stop();
+}
+public interface com.fongmi.vodplus.module.VpnRestore {
+  public abstract boolean isAuthorized();
+  public abstract boolean isRunning();
+  public abstract boolean isAllowed();
+  public abstract com.fongmi.vodplus.module.VpnRestore$Result restore(android.os.Bundle);
+  public abstract void stop();
+}
+public final class com.fongmi.vodplus.module.VpnRestore$Result extends java.lang.Enum<com.fongmi.vodplus.module.VpnRestore$Result> {
+  public static final com.fongmi.vodplus.module.VpnRestore$Result ACCEPTED;
+  public static final com.fongmi.vodplus.module.VpnRestore$Result DISABLED;
+  public static final com.fongmi.vodplus.module.VpnRestore$Result NOT_AUTHORIZED;
+  public static final com.fongmi.vodplus.module.VpnRestore$Result NOT_FOREGROUND;
+  public static final com.fongmi.vodplus.module.VpnRestore$Result BUSY;
+  public static final com.fongmi.vodplus.module.VpnRestore$Result UNAVAILABLE;
+  public static com.fongmi.vodplus.module.VpnRestore$Result[] values();
+  public static com.fongmi.vodplus.module.VpnRestore$Result valueOf(java.lang.String);
+}
+public interface com.fongmi.vodplus.module.VpnSession extends java.lang.AutoCloseable {
+  public abstract void start(com.fongmi.vodplus.module.VpnHost, android.os.Bundle) throws java.lang.Exception;
+  public default void onDisconnected();
+  public abstract void close() throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.catalog.CatalogHost {
+  public abstract java.lang.String currentSite();
+  public abstract org.json.JSONArray sites() throws java.lang.Exception;
+  public abstract org.json.JSONObject home(java.lang.String) throws java.lang.Exception;
+  public abstract org.json.JSONObject category(java.lang.String, java.lang.String, int, java.util.Map<java.lang.String, java.lang.String>) throws java.lang.Exception;
+  public abstract org.json.JSONObject search(java.lang.String, java.lang.String, int) throws java.lang.Exception;
+  public abstract org.json.JSONObject detail(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract org.json.JSONObject recommend(java.lang.String, java.lang.String, int) throws java.lang.Exception;
+  public abstract org.json.JSONArray history(int) throws java.lang.Exception;
+  public abstract org.json.JSONArray favorites(int) throws java.lang.Exception;
+  public abstract void removeHistory(java.lang.String) throws java.lang.Exception;
+  public abstract boolean isFavorite(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract void addFavorite(java.lang.String, java.lang.String, java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract void deleteFavorite(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract void removeFavorite(java.lang.String) throws java.lang.Exception;
+  public abstract org.json.JSONArray liveGroups() throws java.lang.Exception;
+  public abstract org.json.JSONArray programs(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract org.json.JSONArray liveLines() throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.content.ContentHost {
+  public abstract java.lang.String handler();
+  public abstract java.lang.String route();
+  public abstract java.lang.String type();
+  public abstract java.lang.String site();
+  public abstract java.lang.String id();
+  public abstract java.lang.String title();
+  public abstract java.lang.String poster();
+  public abstract org.json.JSONObject item();
+  public abstract org.json.JSONObject queue(int, int) throws java.lang.Exception;
+  public abstract org.json.JSONObject detail() throws java.lang.Exception;
+  public abstract org.json.JSONObject resolve(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract long progress();
+  public abstract void saveProgress(long);
+  public abstract com.fongmi.vodplus.module.content.MusicHost music();
+  public abstract void openOriginal();
+}
+public interface com.fongmi.vodplus.module.content.MusicHost {
+  public abstract boolean active();
+  public abstract boolean playing();
+  public abstract java.lang.String title();
+  public abstract java.lang.String artist();
+  public abstract java.lang.String artwork();
+  public abstract int index();
+  public abstract long position();
+  public abstract long duration();
+  public abstract void toggle();
+  public abstract void previous();
+  public abstract void next();
+  public abstract void seek(long);
+  public abstract void select(int);
+  public abstract void stop();
+}
+public interface com.fongmi.vodplus.module.detail.DetailHost {
+  public abstract org.json.JSONObject media();
+  public abstract org.json.JSONObject playback();
+  public default android.view.View descriptionHeader();
+  public default com.fongmi.vodplus.module.slot.SlotHost slots();
+  public default com.fongmi.vodplus.module.player.PlayerSurface playerSurface();
+  public abstract void selectEpisode(int, int);
+  public abstract void control(java.lang.String, long);
+}
+public interface com.fongmi.vodplus.module.detail.DetailProvider {
+  public abstract com.fongmi.vodplus.module.ModulePage create(java.lang.String, com.fongmi.vodplus.module.detail.DetailHost);
+}
+public final class com.fongmi.vodplus.module.detail.DetailSlot {
+  public static final java.lang.String TOOLBAR_ACTIONS = "toolbar.actions";
+  public static final java.lang.String TITLE_ACTIONS = "title.actions";
+  public static final java.lang.String AFTER_TITLE = "title.after";
+  public static final java.lang.String MEDIA_ACTIONS = "media.actions";
+  public static final java.lang.String BEFORE_EPISODES = "episodes.before";
+  public static final java.lang.String AFTER_EPISODES = "episodes.after";
+  public static final java.lang.String COMMENT_ACTIONS = "comment.actions";
+  public static final java.lang.String DESCRIPTION_ACTIONS = "description.actions";
+  public static final java.lang.String AFTER_DESCRIPTION = "description.after";
+  public static final java.lang.String RECOMMENDATIONS = "related.recommendations";
+  public static final java.lang.String RELATED_TABS = "related.tabs";
+  public static final java.lang.String RELATED_ACTIONS = "related.actions";
+  public static final java.lang.String DETAIL_BOTTOM = "detail.bottom";
+  public static final java.lang.String CONTENT = "detail.content";
+}
+public interface com.fongmi.vodplus.module.font.FontHost {
+  public abstract java.util.List<com.fongmi.vodplus.module.font.FontInfo> list();
+  public abstract java.lang.String current();
+  public abstract com.fongmi.vodplus.module.font.FontInfo importFont(android.net.Uri, java.lang.String) throws java.lang.Exception;
+  public abstract android.graphics.Typeface preview(java.lang.String) throws java.lang.Exception;
+  public abstract void apply(java.lang.String);
+  public abstract void reset();
+  public abstract void remove(java.lang.String);
+}
+public final class com.fongmi.vodplus.module.font.FontInfo {
+  public final java.lang.String id;
+  public final java.lang.String name;
+  public final java.lang.String source;
+  public final boolean removable;
+  public com.fongmi.vodplus.module.font.FontInfo(java.lang.String, java.lang.String, java.lang.String, boolean);
+}
+public interface com.fongmi.vodplus.module.media.MediaResolver {
+  public default com.fongmi.vodplus.module.media.ModuleMedia restore(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public abstract org.json.JSONObject resolve(java.lang.String, java.lang.String, java.lang.String, com.fongmi.vodplus.module.media.ModuleEpisode) throws java.lang.Exception;
+}
+public final class com.fongmi.vodplus.module.media.ModuleEpisode {
+  public final java.lang.String id;
+  public final java.lang.String label;
+  public final java.lang.String resource;
+  public final java.lang.String options;
+  public final boolean dynamic;
+  public static com.fongmi.vodplus.module.media.ModuleEpisode direct(java.lang.String, java.lang.String, java.lang.String);
+  public static com.fongmi.vodplus.module.media.ModuleEpisode dynamic(java.lang.String, java.lang.String, java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleEpisode options(org.json.JSONObject);
+}
+public final class com.fongmi.vodplus.module.media.ModuleLine {
+  public final java.lang.String name;
+  public final java.util.List<com.fongmi.vodplus.module.media.ModuleEpisode> episodes;
+  public static com.fongmi.vodplus.module.media.ModuleLine$Builder builder(java.lang.String);
+}
+public final class com.fongmi.vodplus.module.media.ModuleLine$Builder {
+  public com.fongmi.vodplus.module.media.ModuleLine$Builder addEpisode(java.lang.String, java.lang.String, java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleLine$Builder addEpisode(com.fongmi.vodplus.module.media.ModuleEpisode);
+  public com.fongmi.vodplus.module.media.ModuleLine build();
+}
+public final class com.fongmi.vodplus.module.media.ModuleMedia {
+  public final java.lang.String id;
+  public final java.lang.String title;
+  public final java.lang.String poster;
+  public final java.lang.String description;
+  public final java.lang.String year;
+  public final java.lang.String startLine;
+  public final java.lang.String startEpisode;
+  public final java.util.List<com.fongmi.vodplus.module.media.ModuleLine> lines;
+  public static com.fongmi.vodplus.module.media.ModuleMedia$Builder builder();
+}
+public final class com.fongmi.vodplus.module.media.ModuleMedia$Builder {
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder();
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder id(java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder title(java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder poster(java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder description(java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder year(java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder start(java.lang.String, java.lang.String);
+  public com.fongmi.vodplus.module.media.ModuleMedia$Builder addLine(com.fongmi.vodplus.module.media.ModuleLine);
+  public com.fongmi.vodplus.module.media.ModuleMedia build();
+}
+public final class com.fongmi.vodplus.module.navigation.NavigationEntry {
+  public final java.lang.String id;
+  public final java.lang.String title;
+  public final java.lang.String moduleId;
+  public final java.lang.String iconPath;
+  public final boolean selected;
+  public com.fongmi.vodplus.module.navigation.NavigationEntry(java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean);
+}
+public interface com.fongmi.vodplus.module.navigation.NavigationHost {
+  public abstract java.util.List<com.fongmi.vodplus.module.navigation.NavigationEntry> entries();
+  public abstract void open(java.lang.String);
+  public abstract void openLive(java.lang.String, java.lang.String);
+  public abstract void showAll();
+  public abstract boolean isDefaultHome();
+  public abstract void setDefaultHome(boolean);
+}
+public final class com.fongmi.vodplus.module.player.PlayerLayout {
+  public final com.fongmi.vodplus.module.player.PlayerLayout$Mode mode;
+  public final com.fongmi.vodplus.module.player.PlayerLayout$Anchor anchor;
+  public final boolean visible;
+  public final java.lang.Integer backdrop;
+  public final int x;
+  public final int y;
+  public final int width;
+  public final int height;
+  public final int radius;
+  public final int duration;
+  public static com.fongmi.vodplus.module.player.PlayerLayout$Builder builder();
+}
+public final class com.fongmi.vodplus.module.player.PlayerLayout$Anchor extends java.lang.Enum<com.fongmi.vodplus.module.player.PlayerLayout$Anchor> {
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Anchor TOP_LEFT;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Anchor TOP_RIGHT;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Anchor BOTTOM_LEFT;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Anchor BOTTOM_RIGHT;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Anchor CENTER;
+  public static com.fongmi.vodplus.module.player.PlayerLayout$Anchor[] values();
+  public static com.fongmi.vodplus.module.player.PlayerLayout$Anchor valueOf(java.lang.String);
+}
+public final class com.fongmi.vodplus.module.player.PlayerLayout$Builder {
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder();
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder mode(com.fongmi.vodplus.module.player.PlayerLayout$Mode);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder anchor(com.fongmi.vodplus.module.player.PlayerLayout$Anchor);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder position(int, int);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder size(int, int);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder radius(int);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder backdrop(int);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder visible(boolean);
+  public com.fongmi.vodplus.module.player.PlayerLayout$Builder animate(int);
+  public com.fongmi.vodplus.module.player.PlayerLayout build();
+}
+public final class com.fongmi.vodplus.module.player.PlayerLayout$Mode extends java.lang.Enum<com.fongmi.vodplus.module.player.PlayerLayout$Mode> {
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Mode INLINE;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Mode FLOATING;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Mode LEFT;
+  public static final com.fongmi.vodplus.module.player.PlayerLayout$Mode RIGHT;
+  public static com.fongmi.vodplus.module.player.PlayerLayout$Mode[] values();
+  public static com.fongmi.vodplus.module.player.PlayerLayout$Mode valueOf(java.lang.String);
+}
+public interface com.fongmi.vodplus.module.player.PlayerSurface {
+  public static final com.fongmi.vodplus.module.player.PlayerSurface NONE;
+  public default boolean available();
+  public default boolean apply(com.fongmi.vodplus.module.player.PlayerLayout);
+  public default void reset();
+  public default java.lang.AutoCloseable observe(java.util.function.Consumer<com.fongmi.vodplus.module.player.PlayerSurface$Viewport>);
+}
+public final class com.fongmi.vodplus.module.player.PlayerSurface$Viewport {
+  public final int width;
+  public final int height;
+  public final int scrollY;
+  public final boolean fullscreen;
+  public com.fongmi.vodplus.module.player.PlayerSurface$Viewport(int, int, int, boolean);
+}
+public interface com.fongmi.vodplus.module.settings.ConfigHost {
+  public abstract org.json.JSONObject snapshot() throws java.lang.Exception;
+  public abstract org.json.JSONObject execute(java.lang.String, org.json.JSONObject) throws java.lang.Exception;
+  public default void activateAsset(java.lang.String, java.lang.String) throws java.lang.Exception;
+  public default void activateJson(org.json.JSONObject, java.lang.String) throws java.lang.Exception;
+  public default void restorePrevious() throws java.lang.Exception;
+}
+public interface com.fongmi.vodplus.module.settings.SettingsHost {
+  public abstract org.json.JSONArray list() throws java.lang.Exception;
+  public abstract org.json.JSONObject update(org.json.JSONObject) throws java.lang.Exception;
+  public abstract org.json.JSONObject theme() throws java.lang.Exception;
+  public abstract void applyTheme(org.json.JSONObject) throws java.lang.Exception;
+  public abstract void resetTheme();
+}
+public interface com.fongmi.vodplus.module.slot.SlotHost extends java.lang.AutoCloseable {
+  public abstract java.util.List<com.fongmi.vodplus.module.slot.SlotInfo> list(java.lang.String);
+  public abstract boolean open(com.fongmi.vodplus.module.slot.SlotInfo, java.lang.String);
+  public default boolean open(com.fongmi.vodplus.module.slot.SlotInfo);
+  public abstract com.fongmi.vodplus.module.slot.SlotHost$Binding mount(com.fongmi.vodplus.module.slot.SlotInfo, android.view.ViewGroup);
+  public abstract com.fongmi.vodplus.module.slot.SlotHost$Binding mount(java.lang.String, android.view.ViewGroup);
+  public abstract com.fongmi.vodplus.module.slot.SlotHost$Binding onChanged(java.lang.Runnable);
+  public abstract void close();
+}
+public interface com.fongmi.vodplus.module.slot.SlotHost$Binding extends java.lang.AutoCloseable {
+  public abstract void close();
+}
+public final class com.fongmi.vodplus.module.slot.SlotInfo {
+  public static final java.lang.String SHEET = "sheet";
+  public static final java.lang.String INLINE = "inline";
+  public static final java.lang.String PAGE = "page";
+  public final java.lang.String moduleId;
+  public final java.lang.String moduleName;
+  public final java.lang.String position;
+  public final java.lang.String route;
+  public final java.lang.String title;
+  public final int order;
+  public final java.util.Set<java.lang.String> presentations;
+  public com.fongmi.vodplus.module.slot.SlotInfo(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, int, java.util.Set<java.lang.String>);
+  public boolean supports(java.lang.String);
+}

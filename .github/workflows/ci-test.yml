@@ -59,6 +59,10 @@ jobs:
           test -n "$platform_jar"
           mv "$(dirname "$platform_jar")" "$ANDROID_HOME/platforms/android-37"
 
+      # VPM 宿主契约：对照实际打包的 module-sdk.jar 与公开接口基线（scripts/vpm/api.txt）。
+      - name: Check VPM host SDK contract
+        run: java scripts/vpm/CheckHost.java app/libs/module-sdk.jar
+
       - name: Run unit tests
         timeout-minutes: 35
         run: |
