@@ -9,7 +9,7 @@
 | 应用名 | 易影视 |
 | applicationId | `com.hjdhnx.android.easytv` |
 | 仓库 | [hjdhnx/easytv](https://github.com/hjdhnx/easytv) |
-| 当前基线 | `1.0.2`（versionCode `3`），见 [base3 分支](https://github.com/hjdhnx/easytv/tree/base3)；`1.0.1` 存档见 [base2](https://github.com/hjdhnx/easytv/tree/base2) |
+| 当前基线 | `1.0.3`（versionCode `4`），见 [base2 分支](https://github.com/hjdhnx/easytv/tree/base2)（已同步到 1.0.3 发版提交）；`1.0.2` 存档见 [base3](https://github.com/hjdhnx/easytv/tree/base3)，`1.0.1` 由 tag `v1.0.1-202612042356` 存档 |
 | 安装形态 | **单包**：一个 APK 同时服务电视与手机，设备形态运行期判定 |
 
 
@@ -218,8 +218,8 @@ bash gradlew :app:assembleArm64_v8aDebug :app:assembleArmeabi_v7aDebug
 
 | 分支 | 对应版本 | 定位 |
 |---|---|---|
-| [`base3`](https://github.com/hjdhnx/easytv/tree/base3) | `1.0.2`（versionCode 3） | **当前稳定基线**：含机顶盒形态修复 + CPython/QuickJS 按需启动 |
-| [`base2`](https://github.com/hjdhnx/easytv/tree/base2) | `1.0.1`（versionCode 2） | 重构完成后的第一个干净基线，1.0.1 存档 |
+| [`base2`](https://github.com/hjdhnx/easytv/tree/base2) | `1.0.3`（versionCode 4） | **当前稳定基线**：对 snapshot 源码快照版零回归修复（35 项），真机验收通过 |
+| [`base3`](https://github.com/hjdhnx/easytv/tree/base3) | `1.0.2`（versionCode 3） | 1.0.2 存档：含机顶盒形态修复 + CPython/QuickJS 按需启动 |
 | [`base`](https://github.com/hjdhnx/easytv/tree/base) | `1.0.0` | 历史存档 |
 
 `1.0.2` 起版本号直接在本仓库 `app/build.gradle` 递增。从基线开新分支：
@@ -428,10 +428,10 @@ app/build/outputs/apk/armeabi_v7a/release/armeabi_v7a.apk
 构建完成后会自动复制到 `Release/apk/` 并**改名为发版名**：
 
 ```text
-Release/apk/easytv-1.0.2-b3-arm64.apk        # 精简版 / 64 位
-Release/apk/easytv-1.0.2-b3-arm32.apk        # 精简版 / 32 位
-Release/apk/easytv-1.0.2-b3-arm64-full.apk   # 全功能版 / 64 位
-Release/apk/easytv-1.0.2-b3-arm32-full.apk   # 全功能版 / 32 位
+Release/apk/easytv-1.0.3-b4-arm64.apk        # 精简版 / 64 位
+Release/apk/easytv-1.0.3-b4-arm32.apk        # 精简版 / 32 位
+Release/apk/easytv-1.0.3-b4-arm64-full.apk   # 全功能版 / 64 位
+Release/apk/easytv-1.0.3-b4-arm32-full.apk   # 全功能版 / 32 位
 ```
 
 命名规则 `easytv-<versionName>-b<versionCode>-<arm64|arm32>[-full].apk`，实现在根 `build.gradle` 的复制钩子里。`-full` 后缀不可省：lite 与 full 是两次独立的 Gradle 调用，输出同名 `<abi>.apk`，不加后缀会互相覆盖。
