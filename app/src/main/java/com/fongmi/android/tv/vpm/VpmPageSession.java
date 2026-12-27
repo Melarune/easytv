@@ -270,9 +270,9 @@ public final class VpmPageSession implements PageHost {
     @Override
     public void dialog(String title, View content, String action, Runnable confirm) {
         if (destroyed) return;
-        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(container.activity())
-                .setTitle(title)
-                .setView(content);
+        WebHtvAlertDialogBuilder builder = new WebHtvAlertDialogBuilder(container.activity());
+        builder.setTitle(title);
+        builder.setView(content);
         if (confirm == null) {
             builder.setPositiveButton("关闭", null);
         } else {
