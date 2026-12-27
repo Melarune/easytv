@@ -12,8 +12,13 @@ public record VpmContentRule(String module, String id, String route, Set<String>
     public static final Set<String> BUILTIN = Set.of("video", "music", "novel", "pics", "short", "article");
 
     public VpmContentRule {
-        types = new HashSet<>(types);
+        Set<String> normalized = new HashSet<>();
+        for (String type : types) normalized.add(key(type));
+        types = normalized;
         types.add(key(id));
+        Set<String> normalizedTags = new HashSet<>();
+        for (String tag : tags) normalizedTags.add(key(tag));
+        tags = normalizedTags;
         if (hostMusic && (types.stream().anyMatch(t -> BUILTIN.contains(t) && !t.equals("music"))
                 || !types.contains("music")))
             throw new IllegalArgumentException("宿主音乐模式必须声明 music");
@@ -71,7 +76,7 @@ public record VpmContentRule(String module, String id, String route, Set<String>
                 if (type.equals(key(rule.id))) rank = 5;
                 else if (rule.types.contains(type)) rank = 4;
             } else {
-                for (String tag : rule.tags) if (text.contains("[" + tag + "]")) rank = 3;
+                for (String tag : rule.tags) if (text.contains("[" + tag.toLowerCase(Locale.ROOT) + "]")) rank = 3;
                 if (rank == 0 && rule.mimeTypes.contains(format)) rank = 2;
                 if (rank == 0 && path.contains(".") && rule.extensions.contains(suffix)) rank = 1;
             }

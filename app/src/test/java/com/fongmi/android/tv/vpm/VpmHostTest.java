@@ -299,7 +299,8 @@ public class VpmHostTest {
                 "ui.themeColors", "skin.exclusive", "content.handlers", "content.music",
                 "lifecycle", "config.module", "dialogs", "catalog", "history", "favorites",
                 "settings", "config", "theme", "menus", "navigation", "home", "events",
-                "fonts", "detail.slots", "player.surface");
+                "fonts", "detail.slots", "player.surface", "catalog.live", "catalog.loading",
+                "detail.content", "detail.playback", "dialogs.catalog");
         assertTrue(contracts.containsAll(VpmEnvironment.SUPPORTED));
         assertTrue(VpmEnvironment.SUPPORTED.containsAll(Set.of(
                 "lifecycle", "catalog", "config.module", "fonts", "settings",
@@ -437,7 +438,6 @@ public class VpmHostTest {
         assertEquals("", VpmServices.moduleIdOfConfigUrl("https://example.com/vod.json"));
     }
 
-    // ---- 夹具 ----
 
     private VpmRegistry.Record record(String id, boolean lifecycle, boolean everEnabled)
             throws Exception {
