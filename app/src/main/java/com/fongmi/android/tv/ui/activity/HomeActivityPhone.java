@@ -106,6 +106,14 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        if (savedInstanceState == null
+                && !getIntent().getBooleanExtra("vpmRestoreOriginal", false)
+                && com.fongmi.android.tv.vpm.VpmHost.defaultHome() != null) {
+            var home = com.fongmi.android.tv.vpm.VpmHost.defaultHome();
+            VpmPageActivity.start(this, home.id(), home.manifest.homeRoute, "");
+            finish();
+            return;
+        }
         wideWindow = MobileWindow.isWide(this);
         returnVodFromEnhance = savedInstanceState != null && savedInstanceState.getBoolean(STATE_RETURN_VOD_FROM_ENHANCE);
         currentPosition = savedInstanceState == null ? 0 : savedInstanceState.getInt(STATE_CURRENT_POSITION, 0);
@@ -182,7 +190,15 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             case 7 -> SettingTmdbFragment.newInstance();
             case 8 -> SettingAiFragment.newInstance();
             case 9 -> SettingAdFragment.newInstance();
-            default -> null;
+            default -> {
+                var tabs = com.fongmi.android.tv.vpm.VpmHost.tabModules();
+                int index = position - 10;
+                if (index < 0 || index >= tabs.size()) yield null;
+                var record = tabs.get(index);
+                String route = !record.manifest.desktopRoute.isEmpty()
+                        ? record.manifest.desktopRoute : record.manifest.homeRoute;
+                yield com.fongmi.android.tv.ui.fragment.VpmTabFragment.newInstance(record.id(), route);
+            }
         });
         if (savedInstanceState == null) change(0);
         else restorePosition(currentPosition);
@@ -259,6 +275,18 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         mBinding.navigation.getMenu().findItem(R.id.lab).setVisible(LabConfig.get().getNavEntry());
         mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
         mBinding.navigation.getMenu().findItem(R.id.following).setVisible(FollowingSettings.isEnabled());
+        // 模块 Tab：底栏最多 5 项，仅在有空位时动态加入（停用/取消勾选后撤销）。
+        android.view.Menu menu = mBinding.navigation.getMenu();
+        for (int i = menu.size() - 1; i >= 0; i--) {
+            if (menu.getItem(i).getItemId() >= 0x565000) menu.removeItem(menu.getItem(i).getItemId());
+        }
+        int visible = 0;
+        for (int i = 0; i < menu.size(); i++) if (menu.getItem(i).isVisible()) visible++;
+        var tabs = com.fongmi.android.tv.vpm.VpmHost.tabModules();
+        for (int i = 0; i < tabs.size() && visible < 5; i++, visible++) {
+            menu.add(0, 0x565000 + i, 100 + i, tabs.get(i).manifest.name)
+                    .setIcon(R.drawable.ic_nav_vod);
+        }
         updateFollowingBadge();
         syncNavigationSelection();
     }
@@ -332,6 +360,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             FollowingActivity.start(this, null);
             return false;
         }
+        if (item.getItemId() >= 0x565000) return changeFragment(10 + item.getItemId() - 0x565000);
         return false;
     }
 

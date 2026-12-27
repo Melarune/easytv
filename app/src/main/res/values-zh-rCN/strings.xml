@@ -3077,6 +3077,10 @@
     <string name="vpm_loading">正在加载模块…</string>
     <string name="vpm_open_failed">无法打开模块：%1$s</string>
     <string name="vpm_no_page">该模块没有可打开的页面</string>
+    <string name="vpm_desktop">桌面入口</string>
+    <string name="vpm_default_home">设为首页</string>
+    <string name="vpm_tab">首页 Tab</string>
+    <string name="vpm_restore_home">原始首页</string>
     <string name="plugin_manager_entry_count">%1$d 个插件</string>
     <string name="plugin_manager_import">导入插件包</string>
     <string name="plugin_manager_reload">重新加载</string>

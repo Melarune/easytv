@@ -188,6 +188,14 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     protected void initView(Bundle savedInstanceState) {
+        if (savedInstanceState == null
+                && !getIntent().getBooleanExtra("vpmRestoreOriginal", false)
+                && com.fongmi.android.tv.vpm.VpmHost.defaultHome() != null) {
+            var home = com.fongmi.android.tv.vpm.VpmHost.defaultHome();
+            VpmPageActivity.start(this, home.id(), home.manifest.homeRoute, "");
+            finish();
+            return;
+        }
         SpiderDebug.log("startup", "home initView start cost=%sms", System.currentTimeMillis() - App.time());
         mResult = Result.empty();
         mHomeResult = Result.empty();
@@ -1311,6 +1319,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     @Override
     public boolean onLongClick(Vod item) {
         if (item.isAction()) return false;
+        if (com.fongmi.android.tv.vpm.VpmMenus.show(this, "vod", getHome().getKey(), item)) return true;
         com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFull(this, item.getName(), null, null, null, null);
         return true;
     }

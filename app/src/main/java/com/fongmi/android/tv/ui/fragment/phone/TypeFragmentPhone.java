@@ -232,6 +232,7 @@ public class TypeFragmentPhone extends BaseFragment implements CustomScrollerPho
     @Override
     public boolean onLongClick(Vod item) {
         if (item.isAction() || item.isFolder()) return false;
+        if (com.fongmi.android.tv.vpm.VpmMenus.show(requireActivity(), "vod", getKey(), item)) return true;
         com.fongmi.android.tv.ui.helper.ActivityLauncher.startWithKeyword(requireActivity(), "com.fongmi.android.tv.ui.activity.SearchActivity", item.getName());
         return true;
     }

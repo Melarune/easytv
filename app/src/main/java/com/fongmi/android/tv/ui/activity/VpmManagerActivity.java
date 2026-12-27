@@ -276,6 +276,36 @@ public class VpmManagerActivity extends BaseActivity {
         actions.addView(toggle);
         actions.addView(uninstall);
         card.addView(actions);
+        LinearLayout entries = new LinearLayout(this);
+        entries.setOrientation(LinearLayout.HORIZONTAL);
+        MaterialButton desktop = button(R.string.vpm_desktop,
+                record.enabled && !manifest.desktopRoute.isEmpty());
+        desktop.setOnClickListener(view -> {
+            try {
+                com.fongmi.android.tv.vpm.VpmHost.requestDesktopShortcut(this, record);
+            } catch (RuntimeException e) {
+                Notify.show(R.string.vpm_no_page);
+            }
+        });
+        MaterialButton home = button(R.string.vpm_default_home,
+                record.enabled && !manifest.homeRoute.isEmpty());
+        home.setOnClickListener(view -> {
+            boolean isDefault = record.id().equals(
+                    com.fongmi.android.tv.vpm.VpmHost.defaultHomeId());
+            com.fongmi.android.tv.vpm.VpmHost.setDefaultHomeId(isDefault ? "" : record.id());
+            refresh();
+        });
+        MaterialButton tab = button(R.string.vpm_tab, record.enabled
+                && (!manifest.desktopRoute.isEmpty() || !manifest.homeRoute.isEmpty()));
+        tab.setOnClickListener(view -> {
+            com.fongmi.android.tv.vpm.VpmHost.setTabEnabled(record.id(),
+                    !com.fongmi.android.tv.vpm.VpmHost.tabEnabled(record.id()));
+            refresh();
+        });
+        entries.addView(desktop);
+        entries.addView(home);
+        entries.addView(tab);
+        card.addView(entries);
         return card;
     }
 

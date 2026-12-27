@@ -492,6 +492,33 @@ public final class VpmHost {
         return appContext.getSharedPreferences("vpm_host", Context.MODE_PRIVATE);
     }
 
+    public static boolean tabEnabled(String moduleId) {
+        return appContext != null && hostPrefs().getBoolean("tab_" + moduleId, false);
+    }
+
+    public static void setTabEnabled(String moduleId, boolean enabled) {
+        if (appContext == null) return;
+        hostPrefs().edit().putBoolean("tab_" + moduleId, enabled).apply();
+        emitEvent("navigation");
+        emitEvent("modules");
+    }
+
+    /** 已启用且用户勾选 Tab 的模块（路由取 desktopRoute/homeRoute）。 */
+    public static java.util.List<VpmRegistry.Record> tabModules() {
+        java.util.List<VpmRegistry.Record> out = new ArrayList<>();
+        for (VpmRegistry.Record record : snapshot()) {
+            if (record.enabled && tabEnabled(record.id())
+                    && (!record.manifest.desktopRoute.isEmpty()
+                    || !record.manifest.homeRoute.isEmpty())) out.add(record);
+        }
+        return out;
+    }
+
+    public static void requestDesktopShortcut(android.app.Activity activity,
+                                              VpmRegistry.Record record) {
+        VpmNavigation.requestShortcut(activity, record);
+    }
+
     public static String defaultHomeId() {
         return appContext == null ? "" : hostPrefs().getString("default_home", "");
     }
@@ -499,6 +526,29 @@ public final class VpmHost {
     public static void setDefaultHomeId(String moduleId) {
         if (appContext == null) return;
         hostPrefs().edit().putString("default_home", moduleId == null ? "" : moduleId).apply();
+        // 桌面长按「原始首页」：临时跳过皮肤，不清除默认选择；取消默认后移除。
+        try {
+            if (moduleId == null || moduleId.isEmpty()) {
+                androidx.core.content.pm.ShortcutManagerCompat.removeDynamicShortcuts(
+                        appContext, java.util.List.of("vpm-original-home"));
+            } else {
+                Intent intent = new Intent();
+                intent.setClassName(appContext, "com.fongmi.android.tv.ui.activity.HomeActivity");
+                intent.setAction(Intent.ACTION_VIEW);
+                intent.putExtra("vpmRestoreOriginal", true);
+                var info = new androidx.core.content.pm.ShortcutInfoCompat.Builder(
+                        appContext, "vpm-original-home")
+                        .setIcon(androidx.core.graphics.drawable.IconCompat.createWithResource(
+                                appContext, com.fongmi.android.tv.R.mipmap.ic_launcher))
+                        .setIntent(intent)
+                        .setShortLabel(appContext.getString(
+                                com.fongmi.android.tv.R.string.vpm_restore_home))
+                        .build();
+                androidx.core.content.pm.ShortcutManagerCompat.setDynamicShortcuts(
+                        appContext, java.util.List.of(info));
+            }
+        } catch (RuntimeException ignored) {
+        }
         emitEvent("home");
         emitEvent("navigation");
     }
