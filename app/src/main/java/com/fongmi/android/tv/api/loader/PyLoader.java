@@ -25,9 +25,6 @@ public class PyLoader {
         return loader;
     }
 
-    /** 后台预热 CPython；loader 字段幂等，重复调用无成本。 */
-    public void warm() { try { loader(); } catch (Throwable e) { SpiderDebug.log(PY_TAG, e); } }
-
     public void clear() {
         try {
             SpiderCleanup.destroy("py-loader", spiders);

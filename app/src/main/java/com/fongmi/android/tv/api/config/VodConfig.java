@@ -31,7 +31,6 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
-import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.fongmi.android.tv.api.webhome.WebHomeExtensionRegistry;
@@ -293,32 +292,8 @@ public class VodConfig extends BaseConfig {
         if (isOriginPrivateLoad()) return;
         CspWarmup.schedule("vod-config-loaded");
         InterfaceAdRuleLearningService.schedule(getConfig().getDesc(), getConfig().getUrl(), getAds(), getRules());
-        warmEngines();
-    }
-
-    /**
-     * 配置含 py/js 站点时延迟到加载后后台预热对应引擎，免首次点击主线程付初始化成本。
-     * 字幕注册表不在此预热：其构造会无条件启动 CPython 并 import 内置 py 字幕源，
-     * 与配置内容无关，低内存盒子在启动峰值期拉起原生引擎有被 LMK 杀掉/原生崩溃的
-     * 风险（1.0.3 部分用户打开闪退嫌疑之一）；字幕注册表保持按需懒加载。
-     * 低内存设备整段跳过预热，引擎在首次真正使用时按需启动。
-     */
-    private void warmEngines() {
-        boolean py = getSites().stream().anyMatch(site -> site != null && site.getApi() != null && site.getApi().contains(".py"));
-        boolean js = getSites().stream().anyMatch(site -> site != null && site.getApi() != null && site.getApi().contains(".js"));
-        if (!py && !js) return;
-        if (isLowRamDevice()) return;
-        App.post(() -> Task.execute(() -> BaseLoader.get().warm(py, js)), 500);
-    }
-
-    private static boolean isLowRamDevice() {
-        try {
-            android.app.ActivityManager manager = (android.app.ActivityManager)
-                    App.get().getSystemService(android.content.Context.ACTIVITY_SERVICE);
-            return manager != null && manager.isLowRamDevice();
-        } catch (Throwable e) {
-            return false;
-        }
+        // CPython/QuickJS 完全按需启动（TN13-5）：配置加载后不预热任何引擎，
+        // 也不预热字幕注册表（其构造会拉起 CPython）；首次真正用到时再初始化。
     }
 
     private void checkJson(Config config, JsonObject object) throws Throwable {

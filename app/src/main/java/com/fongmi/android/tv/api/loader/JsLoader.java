@@ -22,9 +22,6 @@ public class JsLoader {
         return loader;
     }
 
-    /** 后台预热 QuickJS；loader 字段幂等，重复调用无成本。 */
-    public void warm() { try { loader(); } catch (Throwable e) { SpiderDebug.log("JsLoader", e); } }
-
     public void clear() {
         try {
             SpiderCleanup.destroy("js-loader", spiders);
