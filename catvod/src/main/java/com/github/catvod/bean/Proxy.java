@@ -38,8 +38,10 @@ public class Proxy implements Comparable<Proxy> {
     }
 
     public void init() {
-        wildcard = getHosts().stream().anyMatch(host -> host.contains("*"));
-        uris = getUrls().stream().map(Uri::parse).filter(this::isValid).toList();
+        // 存量/远程配置里 hosts、urls 可能混入 null 或空串元素，启动期初始化不能因此 NPE。
+        wildcard = getHosts().stream().anyMatch(host -> host != null && host.contains("*"));
+        uris = getUrls().stream().filter(url -> url != null && !url.isEmpty())
+                .map(Uri::parse).filter(this::isValid).toList();
         proxies = uris.stream().map(this::create).filter(Objects::nonNull).toList();
     }
 
@@ -64,6 +66,7 @@ public class Proxy implements Comparable<Proxy> {
     }
 
     public String getUserInfo(String host, String scheme) {
+        if (uris == null || host == null) return null;
         return uris.stream().filter(uri -> isScheme(uri, scheme) && host.equalsIgnoreCase(uri.getHost())).map(Uri::getUserInfo).filter(Objects::nonNull).findFirst().orElse(null);
     }
 

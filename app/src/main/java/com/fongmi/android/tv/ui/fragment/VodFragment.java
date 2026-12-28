@@ -8,6 +8,8 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -172,7 +174,21 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void setWebView() {
-        mWeb = new HomeWebController(requireActivity(), mBinding.homeWeb, this);
+        try {
+            WebView webView = new WebView(requireActivity());
+            webView.setFocusable(true);
+            webView.setFocusableInTouchMode(true);
+            webView.setVisibility(View.GONE);
+            mBinding.homeWeb.addView(webView, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            mWeb = new HomeWebController(requireActivity(), webView, this);
+        } catch (Throwable e) {
+            // WebView 提供者缺失/被禁用/版本异常时只禁用 WebHome，原生首页继续可用。
+            com.github.catvod.crawler.SpiderDebug.log("startup", "phone webview init failed: %s", e.toString());
+            mBinding.homeWeb.removeAllViews();
+            mBinding.homeWeb.setVisibility(View.GONE);
+            mWeb = null;
+        }
         syncWebHomeChrome();
     }
 
@@ -740,7 +756,11 @@ public class VodFragment extends BaseFragment implements ConfigListener<Config>,
     }
 
     private void setHomeWebTopMargin(int margin) {
-        if (mWeb != null) mWeb.setTopMargin(margin);
+        // WebView 已改为容器内懒创建，顶部间距由占位容器承担。
+        ViewGroup.LayoutParams layoutParams = mBinding.homeWeb.getLayoutParams();
+        if (!(layoutParams instanceof ViewGroup.MarginLayoutParams params) || params.topMargin == margin) return;
+        params.topMargin = margin;
+        mBinding.homeWeb.setLayoutParams(params);
     }
 
     private void requestNormalChrome() {

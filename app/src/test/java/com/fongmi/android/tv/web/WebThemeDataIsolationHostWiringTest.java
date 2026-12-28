@@ -15,11 +15,12 @@ public class WebThemeDataIsolationHostWiringTest {
     public void mobileHostOnlyManipulatesTheControllersCurrentWebView() throws Exception {
         String mobile = read("app/src/main/java/com/fongmi/android/tv/ui/fragment/VodFragment.java");
 
-        assertFalse(mobile.contains("mBinding.homeWeb.setVisibility"));
+        // homeWeb 现在是占位容器（WebView 代码懒创建，防 WebView 提供者异常时
+        // inflate 闪退）；容器只承担顶部间距与创建失败时隐藏，显隐仍走控制器。
         String margin = section(mobile, "private void setHomeWebTopMargin", "private void requestNormalChrome");
-        assertFalse(margin.contains("mBinding.homeWeb"));
+        assertTrue(margin.contains("mBinding.homeWeb"));
         assertTrue(mobile.contains("mWeb.hide()"));
-        assertTrue(mobile.contains("mWeb.setTopMargin(margin)"));
+        assertTrue(mobile.contains("new WebView(requireActivity())"));
     }
 
     @Test

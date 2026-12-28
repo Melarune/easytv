@@ -62,6 +62,17 @@ public interface DeviceModePolicy {
      */
     static DeviceMode resolve(Context context) {
         if (context == null) return DeviceMode.PHONE;
+        try {
+            return resolveInternal(context);
+        } catch (Throwable e) {
+            // 形态判定在 attachBaseContext 最早期执行，厂商 ROM 的 PackageManager /
+            // UiModeManager / SharedPreferences 异常绝不能拖垮进程；回落手机形态，
+            // 用户仍可在设置里手动覆盖形态。
+            return DeviceMode.PHONE;
+        }
+    }
+
+    private static DeviceMode resolveInternal(Context context) {
         int swdp = context.getResources().getConfiguration().smallestScreenWidthDp;
         // 手动覆盖优先于系统信号；覆盖为手机时仍按尺寸分平板/手机。
         int override = override(context);
@@ -95,14 +106,20 @@ public interface DeviceModePolicy {
      */
     static Context wrapTelevisionUiMode(Context context) {
         if (context == null) return null;
-        if (resolve(context) != DeviceMode.TV) return context;
-        Configuration config = context.getResources().getConfiguration();
-        if ((config.uiMode & Configuration.UI_MODE_TYPE_MASK)
-                == Configuration.UI_MODE_TYPE_TELEVISION) return context;
-        Configuration wrapped = new Configuration(config);
-        wrapped.uiMode = (config.uiMode & ~Configuration.UI_MODE_TYPE_MASK)
-                | Configuration.UI_MODE_TYPE_TELEVISION;
-        return context.createConfigurationContext(wrapped);
+        try {
+            if (resolve(context) != DeviceMode.TV) return context;
+            Configuration config = context.getResources().getConfiguration();
+            if ((config.uiMode & Configuration.UI_MODE_TYPE_MASK)
+                    == Configuration.UI_MODE_TYPE_TELEVISION) return context;
+            Configuration wrapped = new Configuration(config);
+            wrapped.uiMode = (config.uiMode & ~Configuration.UI_MODE_TYPE_MASK)
+                    | Configuration.UI_MODE_TYPE_TELEVISION;
+            return context.createConfigurationContext(wrapped);
+        } catch (Throwable e) {
+            // 个别盒子 ROM 对 createConfigurationContext 改 uiMode 有怪癖时，
+            // 宁可拿手机版资源启动，也不能在 attachBaseContext 阶段闪退。
+            return context;
+        }
     }
 
     /**

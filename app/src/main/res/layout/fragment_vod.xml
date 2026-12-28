@@ -90,14 +90,14 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <WebView
+    <!-- WebView 不再写进布局：WebView 提供者缺失/被禁用/更新损坏的设备在 inflate
+         阶段就会抛 InflateException 直接闪退。改为占位容器，VodFragment 代码懒创建
+         并 catch Throwable 降级禁用 WebHome（与 TV 侧 HomeActivityTv 一致）。 -->
+    <FrameLayout
         android:id="@+id/homeWeb"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="?attr/actionBarSize"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:visibility="gone" />
+        android:layout_marginTop="?attr/actionBarSize" />
 
     <include
         android:id="@+id/progress"

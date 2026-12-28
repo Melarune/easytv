@@ -248,17 +248,36 @@ public class App extends Application implements Application.ActivityLifecycleCal
      * 新增同类端口必须加到本清单（AppStartupWarmupSourceTest 锁定）。
      */
     private static void installUiPorts() {
-        com.fongmi.android.tv.setting.Setting.installPort();
-        com.fongmi.android.tv.server.Server.installPort();
-        com.fongmi.android.tv.server.process.CatWebview.installPort();
-        com.fongmi.android.tv.ui.web.CatWebActivity.installPort();
-        com.fongmi.android.tv.api.source.CustomWebView.installPort();
-        com.fongmi.android.tv.ui.dialog.ApkPushProgressDialog.installPort();
-        com.fongmi.android.tv.ui.dialog.PluginPanelDialog.installPort();
-        com.fongmi.android.tv.web.HomeWebController.installPort();
-        com.fongmi.android.tv.player.exo.MediaSourceFactory.installPort();
-        com.fongmi.android.tv.player.lyrics.LyricsRepository.installPort();
-        com.fongmi.android.tv.player.karaoke.KaraokeTrackRepository.installPort();
+        // 逐个隔离：某个注册类在特定 ROM 上类加载/静态初始化失败（WebView 组件
+        // 缺失、R8 裁剪差异等）只应让对应端口降级，不能杀掉 Application 启动。
+        installPort("Setting", () -> com.fongmi.android.tv.setting.Setting.installPort());
+        installPort("Server", () -> com.fongmi.android.tv.server.Server.installPort());
+        installPort("CatWebview", () -> com.fongmi.android.tv.server.process.CatWebview.installPort());
+        installPort("CatWebActivity", () -> com.fongmi.android.tv.ui.web.CatWebActivity.installPort());
+        installPort("CustomWebView", () -> com.fongmi.android.tv.api.source.CustomWebView.installPort());
+        installPort("ApkPushProgressDialog", () -> com.fongmi.android.tv.ui.dialog.ApkPushProgressDialog.installPort());
+        installPort("PluginPanelDialog", () -> com.fongmi.android.tv.ui.dialog.PluginPanelDialog.installPort());
+        installPort("HomeWebController", () -> com.fongmi.android.tv.web.HomeWebController.installPort());
+        installPort("MediaSourceFactory", () -> com.fongmi.android.tv.player.exo.MediaSourceFactory.installPort());
+        installPort("LyricsRepository", () -> com.fongmi.android.tv.player.lyrics.LyricsRepository.installPort());
+        installPort("KaraokeTrackRepository", () -> com.fongmi.android.tv.player.karaoke.KaraokeTrackRepository.installPort());
+    }
+
+    private static void installPort(String name, Runnable registrar) {
+        try {
+            registrar.run();
+        } catch (Throwable e) {
+            SpiderDebug.log("startup", "installPort %s failed: %s", name, e.toString());
+        }
+    }
+
+    /** 可选启动初始化的隔离包装：单点失败只降级该功能，不拖垮启动。 */
+    private static void safeInit(String name, Runnable init) {
+        try {
+            init.run();
+        } catch (Throwable e) {
+            SpiderDebug.log("startup", "init %s failed: %s", name, e.toString());
+        }
     }
 
     /** 仅原源 worker 在 lease open 后调用：持有私有 Context 并显式代理目录查询，绝不二次 setBaseContext。 */
@@ -333,21 +352,25 @@ public class App extends Application implements Application.ActivityLifecycleCal
         // 这里接替它的初始化。checkAndInit 与 InitProvider.onCreate 逐字节等价
         // （setLog(true) -> init(app) -> setUseDeviceSize(false)），且自带"只 init 一次"保护。
         // 必须按 isTv() 守卫：手机端没有设计尺寸语义，全局密度缩放会让整机 UI 缩小。
-        if (DeviceModePolicy.current().isTv()) AutoSize.checkAndInit(this);
-        Setting.applyLanguage();
-        ThemeController.applyNightModeToApp();
-        AppBranding.applyLauncherIcon(this);
-        DebugLogStore.restoreEnabled();
-        if (DebugLogStore.isEnabled()) {
-            PlaybackRecoveryMonitor.logPreviousResult(this);
-            Setting.logDebugEnvironment("restore");
-            PreviousProcessExitLogger.log(this);
-        }
-        Notify.createChannel();
-        ProxySetting.apply();
+        safeInit("AutoSize", () -> {
+            if (DeviceModePolicy.current().isTv()) AutoSize.checkAndInit(this);
+        });
+        safeInit("language", Setting::applyLanguage);
+        safeInit("nightMode", ThemeController::applyNightModeToApp);
+        safeInit("launcherIcon", () -> AppBranding.applyLauncherIcon(this));
+        safeInit("debugLog", () -> {
+            DebugLogStore.restoreEnabled();
+            if (DebugLogStore.isEnabled()) {
+                PlaybackRecoveryMonitor.logPreviousResult(this);
+                Setting.logDebugEnvironment("restore");
+                PreviousProcessExitLogger.log(this);
+            }
+        });
+        safeInit("notifyChannel", Notify::createChannel);
+        safeInit("proxySetting", ProxySetting::apply);
         registerActivityLifecycleCallbacks(this);
         // VPM 扩展模块宿主：只主动装载启用且声明 lifecycle 的模块，装载在后台串行派发。
-        VpmHost.init(this);
+        safeInit("vpmHost", () -> VpmHost.init(this));
         registerContentHandlers();
         resumeBackgroundServices();
         warmDeviceIdentity();

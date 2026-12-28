@@ -29,7 +29,6 @@ import com.fongmi.android.tv.setting.GroupRuleConfig;
 import com.fongmi.android.tv.setting.Setting;
 import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
-import com.fongmi.android.tv.subtitle.provider.SubtitleProviderRegistry;
 import com.fongmi.android.tv.theme.WebHtvAlertDialogBuilder;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.Task;
@@ -297,14 +296,29 @@ public class VodConfig extends BaseConfig {
         warmEngines();
     }
 
-    /** 配置含 py/js 站点时延迟到加载后后台预热引擎与字幕注册表，免首次点击/字幕页主线程付初始化成本。 */
+    /**
+     * 配置含 py/js 站点时延迟到加载后后台预热对应引擎，免首次点击主线程付初始化成本。
+     * 字幕注册表不在此预热：其构造会无条件启动 CPython 并 import 内置 py 字幕源，
+     * 与配置内容无关，低内存盒子在启动峰值期拉起原生引擎有被 LMK 杀掉/原生崩溃的
+     * 风险（1.0.3 部分用户打开闪退嫌疑之一）；字幕注册表保持按需懒加载。
+     * 低内存设备整段跳过预热，引擎在首次真正使用时按需启动。
+     */
     private void warmEngines() {
-        boolean py = getSites().stream().anyMatch(site -> site.getApi() != null && site.getApi().contains(".py"));
-        boolean js = getSites().stream().anyMatch(site -> site.getApi() != null && site.getApi().contains(".js"));
-        App.post(() -> Task.execute(() -> {
-            BaseLoader.get().warm(py, js);
-            try { SubtitleProviderRegistry.get(); } catch (Throwable e) { SpiderDebug.log("warmup", e); }
-        }), 500);
+        boolean py = getSites().stream().anyMatch(site -> site != null && site.getApi() != null && site.getApi().contains(".py"));
+        boolean js = getSites().stream().anyMatch(site -> site != null && site.getApi() != null && site.getApi().contains(".js"));
+        if (!py && !js) return;
+        if (isLowRamDevice()) return;
+        App.post(() -> Task.execute(() -> BaseLoader.get().warm(py, js)), 500);
+    }
+
+    private static boolean isLowRamDevice() {
+        try {
+            android.app.ActivityManager manager = (android.app.ActivityManager)
+                    App.get().getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            return manager != null && manager.isLowRamDevice();
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private void checkJson(Config config, JsonObject object) throws Throwable {

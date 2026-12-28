@@ -30,6 +30,7 @@ public final class FollowingWorkManager {
     private Context receiverContext;
     private BroadcastReceiver unlockReceiver;
     private boolean retryScheduled;
+    private boolean failed;
 
     FollowingWorkManager() {
     }
@@ -52,6 +53,7 @@ public final class FollowingWorkManager {
     }
 
     synchronized void start(Context context) {
+        if (failed) return;
         Context app = context.getApplicationContext();
         // ACTION_USER_UNLOCKED is never replayed, so the state is re-checked after registering;
         // an unlock that lands inside the registration window would otherwise be lost for this process.
@@ -69,10 +71,18 @@ public final class FollowingWorkManager {
             retryScheduled = false;
             // Preserve enqueue/cancel ordering, including when several threads wait for unlock.
             while (!pending.isEmpty()) pending.removeFirst().accept(manager);
-        } catch (IllegalStateException error) {
-            if (!isDirectBootFailure(error)) throw error;
-            registerUnlockReceiver(app);
-            scheduleRetry(app);
+        } catch (Throwable error) {
+            if (error instanceof IllegalStateException
+                    && isDirectBootFailure((IllegalStateException) error)) {
+                registerUnlockReceiver(app);
+                scheduleRetry(app);
+                return;
+            }
+            // CE 存储不可用、WorkManager 数据库损坏/磁盘满等失败只禁用 Following，
+            // 本进程内不再重试，避免每次打开都在 Provider 阶段闪退；重启进程后可再试。
+            failed = true;
+            pending.clear();
+            android.util.Log.w("FollowingWork", "start failed, following disabled", error);
         }
     }
 

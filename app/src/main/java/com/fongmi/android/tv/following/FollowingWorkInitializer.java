@@ -13,7 +13,13 @@ public final class FollowingWorkInitializer implements Initializer<FollowingWork
     @NonNull
     @Override
     public FollowingWorkInitializer create(@NonNull Context context) {
-        FollowingWorkManager.initialize(context);
+        try {
+            FollowingWorkManager.initialize(context);
+        } catch (Throwable e) {
+            // Provider 阶段在 App.onCreate 之前执行，WorkManager 初始化失败
+            // 只应禁用 Following 功能，绝不能拖垮整个进程启动。
+            android.util.Log.w("FollowingWork", "initialize failed, following disabled", e);
+        }
         return this;
     }
 
