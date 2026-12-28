@@ -75,6 +75,15 @@ import org.greenrobot.eventbus.ThreadMode;
 public class HomeActivityPhone extends BaseActivity implements NavigationBarView.OnItemSelectedListener, WebHomeChromeController.Host {
 
     public static final String EXTRA_NAV_POSITION = "nav_position";
+    // VPM 模块 Tab 的动态菜单 ID 区间。必须带上界：资源 ID 是 0x7f......，
+    // 只判 >= 基址会把底栏自带项（点播/直播/实验室/追更/设置）全部误删，
+    // 随后 findItem/findViewById 返回 null 打开即崩（1.0.4/1.0.5 真机日志）。
+    private static final int VPM_TAB_ID_BASE = 0x565000;
+    private static final int VPM_TAB_ID_LIMIT = 0x565100;
+
+    private static boolean isVpmTabId(int itemId) {
+        return itemId >= VPM_TAB_ID_BASE && itemId < VPM_TAB_ID_LIMIT;
+    }
     private static final String STATE_RETURN_VOD_FROM_ENHANCE = "returnVodFromEnhance";
     private static final String STATE_CURRENT_POSITION = "currentPosition";
 
@@ -134,8 +143,11 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     @Override
     protected void onResume() {
         super.onResume();
-        if (mBinding.navigation.getMenu().findItem(R.id.lab).isVisible() != LabConfig.get().getNavEntry()
-                || mBinding.navigation.getMenu().findItem(R.id.following).isVisible() != FollowingSettings.isEnabled()) setNavigation();
+        android.view.MenuItem lab = mBinding.navigation.getMenu().findItem(R.id.lab);
+        android.view.MenuItem following = mBinding.navigation.getMenu().findItem(R.id.following);
+        if (lab == null || following == null
+                || lab.isVisible() != LabConfig.get().getNavEntry()
+                || following.isVisible() != FollowingSettings.isEnabled()) setNavigation();
         updateFollowingBadge();
     }
 
@@ -279,22 +291,27 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         });
     }
 
+    private void setMenuItemVisible(int itemId, boolean visible) {
+        android.view.MenuItem item = mBinding.navigation.getMenu().findItem(itemId);
+        if (item != null) item.setVisible(visible);
+    }
+
     private void setNavigation() {
-        mBinding.navigation.getMenu().findItem(R.id.vod).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.setting).setVisible(true);
-        mBinding.navigation.getMenu().findItem(R.id.lab).setVisible(LabConfig.get().getNavEntry());
-        mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
-        mBinding.navigation.getMenu().findItem(R.id.following).setVisible(FollowingSettings.isEnabled());
+        setMenuItemVisible(R.id.vod, true);
+        setMenuItemVisible(R.id.setting, true);
+        setMenuItemVisible(R.id.lab, LabConfig.get().getNavEntry());
+        setMenuItemVisible(R.id.live, LiveConfig.hasUrl());
+        setMenuItemVisible(R.id.following, FollowingSettings.isEnabled());
         // 模块 Tab：底栏最多 5 项，仅在有空位时动态加入（停用/取消勾选后撤销）。
         android.view.Menu menu = mBinding.navigation.getMenu();
         for (int i = menu.size() - 1; i >= 0; i--) {
-            if (menu.getItem(i).getItemId() >= 0x565000) menu.removeItem(menu.getItem(i).getItemId());
+            if (isVpmTabId(menu.getItem(i).getItemId())) menu.removeItem(menu.getItem(i).getItemId());
         }
         int visible = 0;
         for (int i = 0; i < menu.size(); i++) if (menu.getItem(i).isVisible()) visible++;
         var tabs = com.fongmi.android.tv.vpm.VpmHost.tabModules();
         for (int i = 0; i < tabs.size() && visible < 5; i++, visible++) {
-            menu.add(0, 0x565000 + i, 100 + i, tabs.get(i).manifest.name)
+            menu.add(0, VPM_TAB_ID_BASE + i, 100 + i, tabs.get(i).manifest.name)
                     .setIcon(R.drawable.ic_nav_vod);
         }
         updateFollowingBadge();
@@ -371,7 +388,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
             FollowingActivity.start(this, null);
             return false;
         }
-        if (item.getItemId() >= 0x565000) return changeFragment(10 + item.getItemId() - 0x565000);
+        if (isVpmTabId(item.getItemId())) return changeFragment(10 + item.getItemId() - VPM_TAB_ID_BASE);
         return false;
     }
 
@@ -552,7 +569,8 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
     protected void onBackInvoked() {
         if (mChrome != null && mChrome.consumeBack()) {
             return;
-        } else if (!mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
+        } else if (mBinding.navigation.getMenu().findItem(R.id.vod) == null
+                || !mBinding.navigation.getMenu().findItem(R.id.vod).isVisible()) {
             setNavigation();
         } else if (returnVodFromEnhance && mManager.isVisible(3)) {
             returnVodFromEnhance = false;
