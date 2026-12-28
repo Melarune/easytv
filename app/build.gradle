@@ -41,14 +41,15 @@ android {
         applicationId "com.hjdhnx.android.easytv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
+        // 1.0.5 = 修未配直播源时底栏直播项隐藏导致打开即 NPE 崩溃（真机日志确证）+ 崩溃重启别名类名修复。
         // 1.0.4 = 1.0.3 部分设备打开闪退的启动期兼容性兜底 + CPython/QuickJS 预热全部去掉恢复完全按需。
         // 1.0.3 = 对 snapshot 源码快照版零回归修复批次（35 项，见 Release 说明）。
         // 1.0.2 = TN13-5（CPython/QuickJS 完全按需启动）+ 文档/门禁治理批次。
         // versionCode 必须严格递增：v1.0.0 用的是 1、v1.0.1 用的是 2，保持旧值会让系统把
         // 新包视作同一版本，部分 ROM 直接拒绝覆盖安装（INSTALL_FAILED_VERSION_DOWNGRADE
         // 的同类表现）。
-        versionCode 5
-        versionName "1.0.4"
+        versionCode 6
+        versionName "1.0.5"
         // PLUGIN-06/FIX: locale filtering removed. AGP 9's resourceConfigurations
         // with "zh" did not match values-zh-rCN/values-zh-rTW and stripped all
         // localized strings, leaving the UI English. See LANG-02.
