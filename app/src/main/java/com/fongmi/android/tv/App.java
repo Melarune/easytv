@@ -355,8 +355,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         safeInit("AutoSize", () -> {
             if (DeviceModePolicy.current().isTv()) AutoSize.checkAndInit(this);
         });
-        safeInit("language", Setting::applyLanguage);
-        safeInit("nightMode", ThemeController::applyNightModeToApp);
+        safeInit("language", () -> Setting.applyLanguage());
+        safeInit("nightMode", () -> ThemeController.applyNightModeToApp());
         safeInit("launcherIcon", () -> AppBranding.applyLauncherIcon(this));
         safeInit("debugLog", () -> {
             DebugLogStore.restoreEnabled();
@@ -366,8 +366,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
                 PreviousProcessExitLogger.log(this);
             }
         });
-        safeInit("notifyChannel", Notify::createChannel);
-        safeInit("proxySetting", ProxySetting::apply);
+        safeInit("notifyChannel", () -> Notify.createChannel());
+        safeInit("proxySetting", () -> ProxySetting.apply());
         registerActivityLifecycleCallbacks(this);
         // VPM 扩展模块宿主：只主动装载启用且声明 lifecycle 的模块，装载在后台串行派发。
         safeInit("vpmHost", () -> VpmHost.init(this));
