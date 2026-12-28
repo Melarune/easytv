@@ -73,27 +73,62 @@ public interface DeviceModePolicy {
     }
 
     private static DeviceMode resolveInternal(Context context) {
-        int swdp = context.getResources().getConfiguration().smallestScreenWidthDp;
+        Configuration config = null;
+        try {
+            config = context.getResources().getConfiguration();
+        } catch (Throwable ignored) {
+        }
+        int swdp = config != null ? config.smallestScreenWidthDp : 0;
         // 手动覆盖优先于系统信号；覆盖为手机时仍按尺寸分平板/手机。
         int override = override(context);
         if (override == OVERRIDE_TV) return DeviceMode.TV;
         if (override == OVERRIDE_PHONE) {
             return swdp >= WIDE_SCREEN_DP ? DeviceMode.TABLET : DeviceMode.PHONE;
         }
-        UiModeManager uiMode = context.getSystemService(UiModeManager.class);
-        boolean tvUiMode = uiMode != null
-                && uiMode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
-        PackageManager pm = context.getPackageManager();
-        boolean leanback = pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+        // TV uiMode 首选读 Configuration：个别厂商 ROM 在 attachBaseContext 早期
+        // 调 UiModeManager.getCurrentModeType() 会在系统内部对空 Context 调
+        // getDisplayId() 空指针（1.0.3 用户真机日志），且崩溃页同路径二次崩。
+        // 配置里的 uiMode type 位与 getCurrentModeType() 同源，读它绕开该 ROM 缺陷；
+        // 配置未标 TV 时再单独兜底问一次 UiModeManager，异常只丢这一个信号。
+        boolean tvUiMode = config != null
+                && (config.uiMode & Configuration.UI_MODE_TYPE_MASK)
+                == Configuration.UI_MODE_TYPE_TELEVISION;
+        if (!tvUiMode) {
+            try {
+                UiModeManager uiMode = context.getSystemService(UiModeManager.class);
+                tvUiMode = uiMode != null
+                        && uiMode.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+            } catch (Throwable ignored) {
+                tvUiMode = false;
+            }
+        }
+        PackageManager pm = null;
+        try {
+            pm = context.getPackageManager();
+        } catch (Throwable ignored) {
+        }
+        boolean leanback = Boolean.TRUE.equals(hasFeature(pm, PackageManager.FEATURE_LEANBACK));
         // 无触摸能力是 Android 官方推荐的「非触屏设备」识别方式（电视/盒子普遍不声明
         // touchscreen；只有真正带触摸的形态才会声明 touchscreen 或 faketouch）。
         // 国内定制机顶盒常见缺陷：既没声明 FEATURE_LEANBACK、uiMode 也停在 TYPE_NORMAL
         // （CM311-1A YST 实测 characteristics=mbx,nosdcard、uiMode=0x11），只靠前两个信号
         // 会被误判成 PHONE。可穿戴单独排除，避免手表被算作 TV。
-        boolean noTouch = !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-                && !pm.hasSystemFeature(PackageManager.FEATURE_FAKETOUCH)
-                && !pm.hasSystemFeature(PackageManager.FEATURE_WATCH);
+        // pm 拿不到时 noTouch 不成立：宁可按手机形态启动，也不能把触屏设备误判 TV。
+        boolean noTouch = pm != null
+                && Boolean.FALSE.equals(hasFeature(pm, PackageManager.FEATURE_TOUCHSCREEN))
+                && Boolean.FALSE.equals(hasFeature(pm, PackageManager.FEATURE_FAKETOUCH))
+                && Boolean.FALSE.equals(hasFeature(pm, PackageManager.FEATURE_WATCH));
         return resolve(tvUiMode, leanback, noTouch, swdp);
+    }
+
+    /** 单个系统信号查询隔离：厂商 ROM 异常只丢该信号，不连累其余判定。 */
+    private static Boolean hasFeature(PackageManager pm, String feature) {
+        if (pm == null) return null;
+        try {
+            return pm.hasSystemFeature(feature);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /**
