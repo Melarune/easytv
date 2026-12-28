@@ -9,6 +9,7 @@ import com.fongmi.android.tv.core.setting.SettingSource;
 import com.fongmi.android.tv.setting.SettingKeys;
 import com.fongmi.android.tv.playstate.PlaybackRecoveryMonitor;
 import com.fongmi.android.tv.ui.activity.CrashActivity;
+import com.fongmi.android.tv.ui.activity.HomeActivity;
 import com.fongmi.android.tv.utils.CrashReport;
 import com.github.catvod.bean.Doh;
 import com.github.catvod.net.OkHttp;
@@ -33,7 +34,10 @@ public class Startup implements Initializer<Void> {
     @Override
     public Void create(@NonNull Context context) {
         if (CrashReport.isErrorProcess(context) || PlaybackRecoveryMonitor.isRecoveryProcess(context)) return null;
-        CaocConfig.Builder.create().trackActivities(true).backgroundMode(CaocConfig.BACKGROUND_MODE_SHOW_CUSTOM).errorActivity(CrashActivity.class).apply();
+        // 启动入口是 activity-alias（HomeActivityCurrent），不是真实类；不显式指定
+        // restartActivity 时 CAOC 按 launch intent 的类名 Class.forName 会失败
+        // （1.0.4 真机日志 ClassNotFoundException: HomeActivityCurrent）。
+        CaocConfig.Builder.create().trackActivities(true).backgroundMode(CaocConfig.BACKGROUND_MODE_SHOW_CUSTOM).errorActivity(CrashActivity.class).restartActivity(HomeActivity.class).apply();
         Logger.addLogAdapter(new AndroidLogAdapter(PrettyFormatStrategy.newBuilder().methodCount(0).showThreadInfo(false).tag("TV").build()));
         installEventBus();
         OkHttp.dns().setDoh(() -> Doh.objectFrom(SettingSource.current().getString(SettingKeys.DOH, "")));

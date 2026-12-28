@@ -149,7 +149,17 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
 
     @Override
     protected void initEvent() {
-        mBinding.navigation.findViewById(R.id.live).setOnLongClickListener(this::addShortcut);
+        bindLiveLongClick();
+    }
+
+    // 未配直播源时 setNavigation() 隐藏直播项，Material 会移除该项 View，
+    // findViewById 返回 null，直接设监听会打开即 NPE 崩溃（1.0.4 真机日志）。
+    // 绑定必须空安全，且导航每次重建（直播项可能由隐藏变可见）后重新绑定。
+    private void bindLiveLongClick() {
+        mBinding.navigation.post(() -> {
+            View live = mBinding.navigation.findViewById(R.id.live);
+            if (live != null) live.setOnLongClickListener(this::addShortcut);
+        });
     }
 
     private void checkAction(Intent intent) {
@@ -289,6 +299,7 @@ public class HomeActivityPhone extends BaseActivity implements NavigationBarView
         }
         updateFollowingBadge();
         syncNavigationSelection();
+        bindLiveLongClick();
     }
 
     private boolean openLive() {
