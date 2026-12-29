@@ -38,7 +38,7 @@ android {
     ndkVersion "29.0.14206865"
 
     defaultConfig {
-        applicationId "com.hjdhnx.android.easytv"
+        applicationId "com.whalefall.tv"
         minSdk libs.versions.minSdk.get().toInteger()
         targetSdk libs.versions.targetSdk.get().toInteger()
         // 1.0.7 = 形态判定绕开 UiModeManager 空指针 ROM（读 Configuration.uiMode、信号逐个隔离）。

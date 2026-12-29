@@ -1,7 +1,7 @@
 <resources xmlns:xliff="http://schemas.android.com/apk/res-auto">
 
     <!-- App -->
-    <string name="app_name">易影视</string>
+    <string name="app_name">鲸影</string>
    <string name="setting_app_branding">APP 图标</string>
     <string name="app_branding_icon_current">默认图标</string>
     <string name="app_branding_icon_history">原版图标</string>
@@ -1136,7 +1136,7 @@
     <string name="backup_fail">备份失败</string>
     <string name="backup_permission_denied">需要存储权限才能备份或恢复数据</string>
     <string name="legacy_migration_title">从 WebHTV 迁移数据</string>
-    <string name="legacy_migration_message">检测到本机装有旧版 WebHTV。易影视更换了包名，配置、历史与设置不会自动带过来。\n\n1. 在旧版 WebHTV 的设置里导出备份；\n2. 回到本版，点下方按钮恢复该备份。</string>
+    <string name="legacy_migration_message">检测到本机装有旧版 WebHTV。鲸影更换了包名，配置、历史与设置不会自动带过来。\n\n1. 在旧版 WebHTV 的设置里导出备份；\n2. 回到本版，点下方按钮恢复该备份。</string>
     <string name="legacy_migration_restore">恢复备份</string>
 
     <!-- Device Sync -->

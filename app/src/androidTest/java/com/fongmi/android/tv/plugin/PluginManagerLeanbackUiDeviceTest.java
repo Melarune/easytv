@@ -225,9 +225,9 @@ public class PluginManagerLeanbackUiDeviceTest {
                 local.requestFocus();
             });
             key(KeyEvent.KEYCODE_DPAD_RIGHT);
-            assertFocused("com.hjdhnx.android.easytv:id/remoteImportPlugin");
+            assertFocused("com.whalefall.tv:id/remoteImportPlugin");
             key(KeyEvent.KEYCODE_DPAD_RIGHT);
-            assertFocused("com.hjdhnx.android.easytv:id/reloadPlugins");
+            assertFocused("com.whalefall.tv:id/reloadPlugins");
             capture("plugin-manager-tv-page.png");
             scenario.onActivity(activity -> {
                 invoke(activity, "beginBusy");
