@@ -18,6 +18,7 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.databinding.ActivityHistoryPhoneBinding;
 import com.fongmi.android.tv.databinding.ActivityHistoryTvBinding;
 import com.fongmi.android.tv.event.ConfigEvent;
@@ -66,6 +67,11 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
     private HistoryAdapterPhone mPhoneAdapter;
 
     public static void start(Activity activity) {
+        // TV 形态复用首页 Hero 布局（剧照大图 + 标题 PNG + 简介 + 底部卡片行）
+        if (DeviceModePolicy.current().isTv()) {
+            HistoryActivityTv.start(activity);
+            return;
+        }
         activity.startActivity(new Intent(activity, HistoryActivity.class));
     }
 
@@ -270,7 +276,8 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapterTv.On
 
     @Override
     public void onItemClick(History item) {
-        HistoryResumeCoordinator.open(this, item);
+        if (!com.fongmi.android.tv.ui.helper.DetailRoute.openHistory(this, item))
+            HistoryResumeCoordinator.open(this, item);
     }
 
     /** TV 侧：diff 挂起时 holder 的绑定下标会失效，退回当前聚焦位置。 */

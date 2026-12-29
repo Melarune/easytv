@@ -131,7 +131,8 @@ public class CollectFragmentTv extends BaseFragment implements CustomScrollerTv.
     public void onItemClick(Vod item) {
         requireActivity().setResult(Activity.RESULT_OK);
         if (item.isFolder()) com.fongmi.android.tv.ui.helper.ActivityLauncher.startFolder(requireActivity(), item.getSiteKey(), Result.folder(item), -1, null, -1);
-        else VideoActivity.collect(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), item.getPic(), null, getKeyword());
+        else if (!com.fongmi.android.tv.ui.helper.DetailRoute.open(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), item.getPic(), null, null, getKeyword(), true))
+            VideoActivity.collect(requireActivity(), item.getSiteKey(), item.getId(), item.getName(), item.getPic(), null, getKeyword());
     }
 
     @Override

@@ -113,7 +113,9 @@ final class VpmNavigation {
             case "host.home", "host.vod" -> "com.fongmi.android.tv.ui.activity.HomeActivity";
             case "host.live" -> "com.fongmi.android.tv.ui.activity.LiveActivity";
             case "host.search" -> "com.fongmi.android.tv.ui.activity.SearchActivity";
-            case "host.history" -> "com.fongmi.android.tv.ui.activity.HistoryActivity";
+            case "host.history" -> com.fongmi.android.tv.device.DeviceModePolicy.current().isTv()
+                    ? "com.fongmi.android.tv.ui.activity.HistoryActivityTv"
+                    : "com.fongmi.android.tv.ui.activity.HistoryActivity";
             case "host.favorites" -> "com.fongmi.android.tv.ui.activity.CollectActivity";
             case "host.settings" -> "com.fongmi.android.tv.ui.activity.SettingActivity";
             case "host.modules" -> "com.fongmi.android.tv.ui.activity.VpmManagerActivity";

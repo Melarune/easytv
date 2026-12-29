@@ -3282,4 +3282,6 @@
     <string name="control_episode_column_single">Single</string>
     <string name="control_compact_episode_title">Compact title</string>
     <string name="home_filter_empty">No filter options for this category</string>
+    <string name="tv_hero_delete_hint">Press OK to delete the selected item. Press Back to exit.</string>
+    <string name="tv_history_progress">Last watched %1$s</string>
 </resources>

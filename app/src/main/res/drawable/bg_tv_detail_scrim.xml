@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 详情页柔和遮罩：左侧与底部压暗保证文字可读，同时保留预览视频/剧照的人物亮度 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#B3000000"
+                android:centerColor="#3D000000"
+                android:endColor="#00000000"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#00000000"
+                android:centerColor="#66000000"
+                android:endColor="#E0000000"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

@@ -20,6 +20,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Keep;
+import com.fongmi.android.tv.device.DeviceModePolicy;
 import com.fongmi.android.tv.databinding.ActivityKeepPhoneBinding;
 import com.fongmi.android.tv.databinding.ActivityKeepTvBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
@@ -33,6 +34,7 @@ import com.fongmi.android.tv.ui.custom.ProgressLayout;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.ui.dialog.SyncDialog;
 import com.fongmi.android.tv.ui.helper.ActivityLauncher;
+import com.fongmi.android.tv.ui.helper.DetailRoute;
 import com.fongmi.android.tv.utils.Notify;
 
 import org.greenrobot.eventbus.Subscribe;
@@ -62,6 +64,11 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
     private KeepAdapterPhone mPhoneAdapter;
 
     public static void start(Activity activity) {
+        // TV 形态复用首页 Hero 布局（剧照大图 + 标题 PNG + 简介 + 底部卡片行）
+        if (DeviceModePolicy.current().isTv()) {
+            KeepActivityTv.start(activity);
+            return;
+        }
         activity.startActivity(new Intent(activity, KeepActivity.class));
     }
 
@@ -192,7 +199,8 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
         VodConfig.load(config, new Callback() {
             @Override
             public void success() {
-                ActivityLauncher.startVod(getActivity(), "com.fongmi.android.tv.ui.activity.VideoActivity", item);
+                if (!DetailRoute.openKeep(getActivity(), item))
+                    ActivityLauncher.startVod(getActivity(), "com.fongmi.android.tv.ui.activity.VideoActivity", item);
             }
 
             @Override
@@ -238,7 +246,8 @@ public class KeepActivity extends BaseActivity implements KeepAdapterTv.OnClickL
         } else if (item.getCid() != VodConfig.getCid()) {
             loadConfig(config, item);
         } else {
-            ActivityLauncher.startVod(this, "com.fongmi.android.tv.ui.activity.VideoActivity", item);
+            if (!DetailRoute.openKeep(this, item))
+                ActivityLauncher.startVod(this, "com.fongmi.android.tv.ui.activity.VideoActivity", item);
         }
     }
 

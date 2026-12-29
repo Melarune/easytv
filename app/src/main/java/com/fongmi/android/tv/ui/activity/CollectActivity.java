@@ -1008,7 +1008,8 @@ public class CollectActivity extends BaseActivity implements CollectAdapterTv.On
             else VodActivity.start(this, item.getSiteKey(), Result.folder(item));
         } else {
             String pic = item.getPic().isEmpty() ? getPic() : item.getPic();
-            VideoActivity.collect(this, item.getSiteKey(), item.getId(), item.getName(), pic, getWallPic(), getKeyword());
+            if (!com.fongmi.android.tv.ui.helper.DetailRoute.open(this, item.getSiteKey(), item.getId(), item.getName(), pic, null, getWallPic(), getKeyword(), true))
+                VideoActivity.collect(this, item.getSiteKey(), item.getId(), item.getName(), pic, getWallPic(), getKeyword());
         }
         SpiderDebug.log("collect-flow", "activity launch requested cost=%dms", System.currentTimeMillis() - start);
         App.post(() -> {

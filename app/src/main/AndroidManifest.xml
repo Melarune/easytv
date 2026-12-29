@@ -365,6 +365,11 @@
             />
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.HistoryActivityTv"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
             android:launchMode="singleTop"
             android:name=".ui.activity.HomeActivity"
@@ -495,6 +500,14 @@
             android:screenOrientation="fullUser"
             android:supportsPictureInPicture="true"
             />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:name=".ui.activity.DetailActivityTv"
+            android:parentActivityName=".ui.activity.HomeActivity"
+            android:screenOrientation="fullUser"
+            />
 
         <activity-alias
             android:banner="@mipmap/ic_banner"
@@ -539,6 +552,11 @@
         <activity
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:name=".ui.activity.KeepActivity"
+            android:screenOrientation="fullUser"
+            />
+        <activity
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:name=".ui.activity.KeepActivityTv"
             android:screenOrientation="fullUser"
             />
         <activity

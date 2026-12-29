@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV 收藏/历史页共用的 Hero 列表布局：复用首页 Hero（剧照大图 + 标题 PNG + 简介）
+     与最下方一排横版卡片；无分类胶囊行，卡片行与首页卡片行保持同一高度。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/black">
+
+    <!-- Hero 背景：TMDB 横版剧照原样铺底；无剧照时用模糊暗化的卡片海报做氛围背景 -->
+    <ImageView
+        android:id="@+id/heroBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <!-- TMDB 原画剧照独立叠层：加载完成后再淡入覆盖方案1，避免加载期间黑屏 -->
+    <ImageView
+        android:id="@+id/heroBackdropOriginal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/heroScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_tv_hero_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
+    <!-- 空闲态（文案沉底）遮罩：顶部遮罩淡出后由它接管，仅底部压暗 -->
+    <View
+        android:id="@+id/heroScrimIdle"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@drawable/bg_tv_hero_scrim_bottom"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
+    <!-- 无 TMDB 剧照时的清晰卡片：避开右上角工具图标与下方卡片行 -->
+    <FrameLayout
+        android:id="@+id/heroPosterFrame"
+        android:layout_width="180dp"
+        android:layout_height="252dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="80dp"
+        android:layout_marginEnd="40dp"
+        android:background="@drawable/bg_tv_hero_poster"
+        android:clickable="false"
+        android:clipToOutline="true"
+        android:elevation="4dp"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:outlineProvider="background"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:id="@+id/heroPoster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:id="@+id/nativeContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingTop="80dp">
+
+        <!-- Hero 占位：与首页同高；行占位 + 卡片行上边距对齐首页卡片行的实测高度（图顶 y=400dp） -->
+        <View
+            android:id="@+id/heroSpacer"
+            android:layout_width="match_parent"
+            android:layout_height="287dp" />
+
+        <View
+            android:id="@+id/heroRowSpacer"
+            android:layout_width="match_parent"
+            android:layout_height="17dp" />
+
+        <androidx.leanback.widget.HorizontalGridView
+            android:id="@+id/cardRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingStart="32dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="8dp"
+            app:focusOutEnd="true"
+            app:focusOutFront="true" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <!-- 空态/错误态浮层：无内容时盖在 Hero 之上；内容态没有子 View，不拦截触摸与焦点 -->
+    <com.fongmi.android.tv.ui.custom.ProgressLayout
+        android:id="@+id/progressLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Hero 文案：标题（文本或 TMDB 标题 PNG）+ meta + 两行简介 + 删除模式提示 -->
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:id="@+id/heroBlock"
+        android:layout_width="560dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="218dp"
+        android:clickable="false"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:focusable="false"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/heroTitleSlot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/heroTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|bottom"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/white"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                tools:text="云初令" />
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/heroLogo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|bottom"
+                android:adjustViewBounds="true"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:maxHeight="84dp"
+                android:maxWidth="380dp"
+                android:scaleType="fitStart"
+                android:visibility="gone"
+                tools:ignore="ContentDescription" />
+        </FrameLayout>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/heroMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white_90"
+            android:textSize="14sp"
+            tools:text="2026 · 全24集 · 剧情 · TMDB 7.6" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/heroOverview"
+            android:layout_width="448dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:textColor="@color/white_80"
+            android:textSize="13sp"
+            tools:text="前世，勋贵之女云初下嫁寒门……" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/heroHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="按确认键删除当前选中条目，按返回键退出"
+            tools:visibility="visible" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+
+    <!-- 顶栏：返回 + 页面标题 + 右侧删除/观影报告图标（与首页图标按钮同一套样式） -->
+    <androidx.appcompat.widget.LinearLayoutCompat
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="32dp"
+        android:paddingTop="19dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="5dp">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/back"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/selector_tv_home_icon"
+            android:clickable="true"
+            android:contentDescription="@string/dialog_negative"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusRight="@id/deleteButton"
+            android:padding="10dp"
+            android:src="@drawable/ic_action_back"
+            app:tint="@color/selector_tv_home_pill_text" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/pageTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:focusable="false"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            tools:text="收藏" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/deleteButton"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/selector_tv_home_icon"
+            android:clickable="true"
+            android:contentDescription="@string/setting_delete"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusLeft="@id/back"
+            android:nextFocusRight="@id/reportButton"
+            android:padding="10dp"
+            android:src="@drawable/ic_action_delete"
+            app:tint="@color/selector_tv_home_pill_text" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/reportButton"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/selector_tv_home_icon"
+            android:clickable="true"
+            android:contentDescription="@string/menu_viewing_report"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusLeft="@id/deleteButton"
+            android:padding="10dp"
+            android:src="@drawable/ic_action_report"
+            app:tint="@color/selector_tv_home_pill_text" />
+
+    </androidx.appcompat.widget.LinearLayoutCompat>
+</FrameLayout>

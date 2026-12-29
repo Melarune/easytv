@@ -3249,4 +3249,6 @@
     <string name="timer_delay">延长 5 分钟</string>
     <string name="timer_cancel">取消定时器</string>
     <string name="home_filter_empty">当前分类暂无筛选项</string>
+    <string name="tv_hero_delete_hint">按确认键删除当前选中条目，按返回键退出</string>
+    <string name="tv_history_progress">上次看到 %1$s</string>
 </resources>

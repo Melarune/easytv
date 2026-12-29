@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV 独立详情页：对齐 CatTV DetailActivity 的信息层级，背景复用首页方案1的模糊降级 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/detailRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF0B0B0E">
+
+    <!-- 全屏背景：TMDB 横版剧照，或无剧照时的模糊暗化海报 -->
+    <ImageView
+        android:id="@+id/detailBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <!-- TMDB 原画剧照独立叠层：加载完成后淡入，加载期间继续展示竖版海报铺底 -->
+    <ImageView
+        android:id="@+id/detailBackdropOriginal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <!-- 海报铺底时轻度压暗，保证文字可读；不影响其上的预览视频 -->
+    <View
+        android:id="@+id/detailDim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#33000000"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <!-- 静音预览视频：取址成功后淡入覆盖静态背景，失败时保持铺满的剧照/海报 -->
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/detailPreview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone"
+        app:resize_mode="zoom"
+        app:show_buffering="never"
+        app:surface_type="texture_view"
+        app:use_controller="false" />
+
+    <View
+        android:id="@+id/detailScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_tv_detail_scrim"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
+    <!-- 右上清晰竖版海报卡片：无横版剧照时叠加在铺满的海报之上 -->
+    <FrameLayout
+        android:id="@+id/detailPosterFrame"
+        android:layout_width="170dp"
+        android:layout_height="242dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="88dp"
+        android:layout_marginEnd="92dp"
+        android:background="@drawable/bg_tv_hero_poster"
+        android:clickable="false"
+        android:clipToOutline="true"
+        android:elevation="4dp"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:outlineProvider="background"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:id="@+id/detailPoster"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <!-- 左下主信息块：标题 / 元信息 / 播放 / 操作胶囊 -->
+    <LinearLayout
+        android:id="@+id/detailInfo"
+        android:layout_width="410dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="28dp"
+        android:layout_marginBottom="28dp"
+        android:orientation="vertical">
+
+        <!-- TMDB 标题 PNG logo：有刮削数据时替换文字标题 -->
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/detailLogo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:adjustViewBounds="true"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:maxHeight="84dp"
+            android:maxWidth="380dp"
+            android:scaleType="fitStart"
+            android:visibility="gone" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/detailName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="6"
+            android:textColor="@color/white"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            tools:text="废土黑作坊：从造一级弹开始第四季" />
+
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:id="@+id/detailMetaRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/detailMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxWidth="300dp"
+                android:singleLine="true"
+                android:shadowColor="#99000000"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="#E6FFFFFF"
+                android:textSize="15sp"
+                tools:text="2026 · 全3集 · 漫剧" />
+
+            <LinearLayout
+                android:id="@+id/detailDoubanGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/detailDoubanBadge"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:background="@drawable/shape_tv_douban_badge"
+                    android:gravity="center"
+                    android:text="豆"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detailDoubanScore"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="9.1" />
+            </LinearLayout>
+        </androidx.appcompat.widget.LinearLayoutCompat>
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/detailPlay"
+            android:layout_width="387dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/selector_tv_detail_play"
+            android:clickable="true"
+            android:drawablePadding="10dp"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center"
+            android:nextFocusDown="@id/detailSite"
+            android:nextFocusLeft="@id/detailPlay"
+            android:nextFocusRight="@id/detailPlay"
+            android:nextFocusUp="@id/detailPlay"
+            android:singleLine="true"
+            android:text="@string/play"
+            android:textColor="#FF111111"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:drawableStartCompat="@drawable/ic_widget_play"
+            app:drawableTint="#FF111111" />
+
+        <HorizontalScrollView
+            android:id="@+id/detailActionRow"
+            android:layout_width="410dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="10dp"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detailSite"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/selector_tv_detail_pill"
+                    android:drawablePadding="8dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:minWidth="145dp"
+                    android:nextFocusLeft="@id/detailSite"
+                    android:nextFocusRight="@id/detailRoute"
+                    android:nextFocusUp="@id/detailPlay"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/selector_tv_home_pill_text"
+                    android:textSize="15sp"
+                    app:drawableStartCompat="@drawable/ic_detail_change"
+                    app:drawableTint="@color/selector_tv_home_pill_text"
+                    tools:text="红果短剧py" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detailRoute"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/selector_tv_detail_pill"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:minWidth="100dp"
+                    android:nextFocusLeft="@id/detailSite"
+                    android:nextFocusRight="@id/detailKeep"
+                    android:nextFocusUp="@id/detailPlay"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/selector_tv_home_pill_text"
+                    android:textSize="15sp"
+                    tools:text="超清" />
+
+                <com.google.android.material.textview.MaterialTextView
+                    android:id="@+id/detailKeep"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:background="@drawable/selector_tv_detail_pill"
+                    android:drawablePadding="8dp"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:gravity="center"
+                    android:minWidth="86dp"
+                    android:nextFocusLeft="@id/detailRoute"
+                    android:nextFocusRight="@id/detailKeep"
+                    android:nextFocusUp="@id/detailPlay"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:singleLine="true"
+                    android:text="@string/keep"
+                    android:textColor="@color/selector_tv_home_pill_text"
+                    android:textSize="15sp"
+                    app:drawableStartCompat="@drawable/ic_detail_keep_off"
+                    app:drawableTint="@color/selector_tv_home_pill_text" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- 右侧剧情简介 -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/detailDesc"
+        android:layout_width="480dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="28dp"
+        android:layout_marginBottom="28dp"
+        android:ellipsize="end"
+        android:lineSpacingExtra="3dp"
+        android:maxLines="4"
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="4"
+        android:textColor="#E6FFFFFF"
+        android:textSize="15sp"
+        android:visibility="gone"
+        tools:text="这是一段剧情简介……"
+        tools:visibility="visible" />
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/detailLoading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:visibility="gone"
+        tools:visibility="visible" />
+</FrameLayout>

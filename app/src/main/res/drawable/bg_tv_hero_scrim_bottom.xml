@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页空闲态（Hero 文案沉底）的遮罩：只在底部文本区域做自下而上的柔和暗角，
+     上方与左侧不再压暗，避免剧名标题上方出现明显的阴影带。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:gravity="bottom"
+        android:height="230dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:startColor="#E6000000"
+                android:centerColor="#80000000"
+                android:endColor="#00000000"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

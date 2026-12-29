@@ -17,6 +17,36 @@
         android:background="?attr/colorSurfaceContainer"
         app:shapeAppearanceOverlay="@style/Vod.Grid" />
 
+    <!-- 删除模式角标：卡片图正中央的圆形删除图标，默认隐藏（TV 收藏/历史页删除模式显示）。
+         外层 FrameLayout 贴合 image 区域，内层固定 40dp 居中，避免 RelativeLayout 拉伸圆形背景。 -->
+    <FrameLayout
+        android:id="@+id/deleteBadgeBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignTop="@id/image"
+        android:layout_alignBottom="@id/image"
+        android:layout_alignStart="@id/image"
+        android:layout_alignEnd="@id/image"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no">
+
+        <ImageView
+            android:id="@+id/deleteBadge"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_tv_card_delete_badge"
+            android:clickable="false"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:padding="10dp"
+            android:src="@drawable/ic_action_delete"
+            android:tint="@color/white"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </FrameLayout>
+
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/year"
         android:layout_width="wrap_content"
@@ -53,19 +83,27 @@
         android:textSize="14sp"
         tools:text="1080p" />
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/name"
+    <FrameLayout
+        android:id="@+id/nameBox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_below="@id/image"
         android:layout_alignStart="@id/image"
         android:layout_alignEnd="@id/image"
-        android:ellipsize="marquee"
-        android:gravity="center"
-        android:paddingTop="6dp"
-        android:singleLine="true"
-        android:textColor="@color/white"
-        android:textSize="13sp"
-        tools:text="蜘蛛人" />
+        android:clipChildren="true"
+        android:clipToPadding="true">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start"
+            android:ellipsize="none"
+            android:paddingTop="6dp"
+            android:singleLine="true"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            tools:text="蜘蛛人" />
+    </FrameLayout>
 
 </RelativeLayout>

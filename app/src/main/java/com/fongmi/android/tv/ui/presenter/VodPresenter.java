@@ -26,6 +26,7 @@ public class VodPresenter extends Presenter {
     private final Style style;
     private final int[] size;
     private final boolean homeCard;
+    private boolean deleteBadge;
 
     public VodPresenter(OnClickListener listener) {
         this(listener, Style.rect());
@@ -63,11 +64,20 @@ public class VodPresenter extends Presenter {
         }
     }
 
+    /** 删除模式：卡片图中央显示删除图标（仅 TV 收藏/历史页开启，首页保持关闭）。 */
+    public void setDeleteBadge(boolean show) {
+        this.deleteBadge = show;
+    }
+
+    public boolean isDeleteBadge() {
+        return deleteBadge;
+    }
+
     @NonNull
     @Override
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
         if (homeCard && style.getViewType() == ViewType.RECT) {
-            return new VodRectHomeHolderTv(AdapterVodRectHomeTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
+            return new VodRectHomeHolderTv(AdapterVodRectHomeTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener, this).size(size);
         }
         return switch (style.getViewType()) {
             case ViewType.LIST -> new VodListHolderTv(AdapterVodListTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);

@@ -3,9 +3,11 @@ package com.fongmi.android.tv.ui.activity;
 import android.annotation.SuppressLint;
 import android.app.SearchManager;
 import android.content.Intent;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.webkit.WebView;
@@ -25,6 +27,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
+import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.R;
@@ -41,6 +44,7 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Style;
 import com.fongmi.android.tv.bean.TmdbConfig;
+import com.fongmi.android.tv.bean.TmdbItem;
 import com.fongmi.android.tv.bean.TmdbSourceDetail;
 import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.bean.Vod;
@@ -61,6 +65,9 @@ import com.fongmi.android.tv.api.source.Source;
 import com.fongmi.android.tv.server.Server;
 import com.fongmi.android.tv.service.DLNARendererService;
 import com.fongmi.android.tv.service.PlaybackService;
+import com.fongmi.android.tv.service.TmdbHeroArtwork;
+import com.fongmi.android.tv.service.TmdbMatcher;
+import com.fongmi.android.tv.service.TmdbService;
 import com.fongmi.android.tv.setting.AutoBackupPolicy;
 import com.fongmi.android.tv.setting.AppBranding;
 import com.fongmi.android.tv.setting.Setting;
@@ -86,9 +93,11 @@ import com.fongmi.android.tv.ui.presenter.ProgressPresenter;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
 import com.fongmi.android.tv.service.Clock;
 import com.fongmi.android.tv.utils.CrashRestartMode;
+import com.fongmi.android.tv.utils.HeroPosterBlurTransformation;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.TmdbProxy;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
+import com.fongmi.android.tv.utils.Task;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.ui.helper.LegacyMigrationGuide;
 import com.fongmi.android.tv.utils.KeyUtil;
@@ -114,6 +123,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Listener, CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener, TypeAdapterTv.OnClickListener, HomeWebController.Listener, ConfigListener<Config>, HomeMenuDialog.Listener, FolderFragmentTv.FilterHost, FolderFragmentTv.ScrollHeaderHost, FolderFragmentTv.CategoryEdgeHost {
 
@@ -164,8 +174,28 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private Runnable mPendingTypeUpdate;
     private boolean mTypeUpdatePosted;
     private Runnable mPendingCategoryFocus;
+    private static final long IDLE_DELAY_MS = 8000L;
+    private static final long IDLE_ANIM_MS = 500L;
     private Vod mPendingHero;
+    private Vod mHeroItem;
     private String mHeroKey = "";
+    private String mHeroItemName = "";
+    private String mHeroSiteContent = "";
+    private String mHeroFallbackPic = "";
+    private String mHeroBackdropUrl = "";
+    private String mHeroLogoUrl = "";
+    private String mHeroOverviewText = "";
+    private String mHeroLogoToken = "";
+    private String mHeroBackdropToken = "";
+    private String mHeroPosterToken = "";
+    private boolean mHeroBackdropIsTmdb;
+    private boolean mHeroPosterFallback;
+    private final ConcurrentHashMap<String, TmdbHeroArtwork.Info> mHeroTmdbInfoCache = new ConcurrentHashMap<>();
+    private final java.util.Set<String> mHeroTmdbLoading = ConcurrentHashMap.newKeySet();
+    private int mHeroGeneration;
+    private boolean mIdleMode;
+    private boolean mResumed;
+    private final Runnable mIdleRunnable = this::enterIdleMode;
     private final Runnable mHeroUpdate = () -> {
         if (mPendingHero != null) bindHero(mPendingHero);
     };
@@ -256,12 +286,19 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.logo.setOnClickListener(view -> showDialog());
         mBinding.livePill.setOnClickListener(view -> LiveActivityTv.start(this));
         mBinding.homeSearch.setOnClickListener(view -> SearchActivity.start(this));
+        mBinding.homeHistory.setOnClickListener(view -> HistoryActivity.start(this));
         mBinding.homeKeep.setOnClickListener(view -> KeepActivity.start(this));
         mBinding.homeSetting.setOnClickListener(view -> com.fongmi.android.tv.ui.helper.ActivityLauncher.startByClass(this, "com.fongmi.android.tv.ui.activity.SettingActivity"));
         mBinding.toolbar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             syncNativeContentInset();
             syncWebOverlayLayout();
+            scheduleHeroRefit();
         });
+        // Hero 文案块底边必须停在分类胶囊行之上：标题 Logo / 简介高度变化（不同条目比例差异很大）时重新收拢，
+        // 否则高 Logo + 两行简介会压住分类胶囊与卡片行顶部。layout 回调内直接 requestLayout 会被跳过，
+        // 所以统一 post 到布局结束后再调整。
+        mBinding.heroBlock.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> scheduleHeroRefit());
+        mBinding.typeRecycler.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> scheduleHeroRefit());
         mBinding.typeRecycler.setOnFocusChangeListener((view, hasFocus) -> {
             if (!hasFocus) {
                 invalidatePendingFocusRequests();
@@ -640,10 +677,171 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private void syncHeroVisibility() {
         int visibility = isCategoryVisible() ? View.GONE : View.VISIBLE;
         mBinding.heroBackdrop.setVisibility(visibility);
+        mBinding.heroBackdropOriginal.setVisibility(visibility);
         mBinding.heroScrim.setVisibility(visibility);
+        mBinding.heroScrimIdle.setVisibility(visibility);
+        mBinding.heroPosterFrame.setVisibility(mHeroPosterFallback && !isCategoryVisible() && !mHomeFilterVisible ? View.VISIBLE : View.GONE);
         // 筛选面板展开时只隐藏 Hero 文案，背景剧照和分类/卡片位置保持不变
         mBinding.heroBlock.setVisibility(isCategoryVisible() || mHomeFilterVisible ? View.GONE : View.VISIBLE);
         mBinding.heroSpacer.setVisibility(visibility);
+        if (isCategoryVisible() || mHomeFilterVisible || mBinding.webOverlay.getVisibility() == View.VISIBLE) resetIdleState();
+        else resetIdleTimer();
+    }
+
+    /** CatTV 风格空闲态：剧名/简介沉到底部，分类与卡片行整体滑出屏幕，任意按键恢复。 */
+    private boolean isIdleAllowed() {
+        return mBinding != null && mResumed && !isCategoryVisible() && !mHomeFilterVisible
+                && mBinding.webOverlay.getVisibility() != View.VISIBLE
+                && mBinding.heroBlock.getVisibility() == View.VISIBLE
+                && mBinding.nativeContent.getVisibility() == View.VISIBLE;
+    }
+
+    private void resetIdleTimer() {
+        if (mBinding == null) return;
+        View root = mBinding.getRoot();
+        root.removeCallbacks(mIdleRunnable);
+        if (!mIdleMode && isIdleAllowed()) root.postDelayed(mIdleRunnable, IDLE_DELAY_MS);
+    }
+
+    /** Hero 文案块的默认顶边（layout 里的 218dp）；仅在内容过高会压到分类行时才向上收拢。 */
+    private static final int HERO_BLOCK_BASE_TOP_DP = 218;
+    private static final int HERO_BLOCK_MIN_TOP_DP = 96;
+    private static final int HERO_BLOCK_BOTTOM_GAP_DP = 10;
+    private boolean mHeroRefitPosted;
+
+    /** 离开当前 layout 周期后再调整 Hero 文案块位置，避免在 layout 回调内 setLayoutParams 被吞掉。 */
+    private void scheduleHeroRefit() {
+        if (mHeroRefitPosted || mBinding == null) return;
+        mHeroRefitPosted = true;
+        mBinding.heroBlock.post(() -> {
+            mHeroRefitPosted = false;
+            if (mBinding == null) return;
+            refitHeroBlock();
+        });
+    }
+
+    /**
+     * 动态约束 Hero 文案块（标题/评分/简介）的垂直范围：底边始终停在分类胶囊行上方
+     * {@link #HERO_BLOCK_BOTTOM_GAP_DP} dp 处。标题 Logo 高度随 TMDB 比例变化（40~84dp）、
+     * 简介有一到两行，固定 topMargin 会导致内容溢出并压住分类胶囊与卡片行，这里按实际高度回退顶边。
+     */
+    private void refitHeroBlock() {
+        if (mBinding == null) return;
+        View hero = mBinding.heroBlock;
+        if (hero == null || hero.getVisibility() != View.VISIBLE) return;
+        if (isCategoryVisible() || mHomeFilterVisible) return;
+        int height = hero.getHeight();
+        if (height <= 0) return;
+        int boundary = -1;
+        if (mBinding.typeRecycler.getVisibility() == View.VISIBLE && mBinding.typeRecycler.getHeight() > 0) {
+            boundary = mBinding.typeRecycler.getTop();
+        } else if (mBinding.heroSpacer.getVisibility() == View.VISIBLE && mBinding.heroSpacer.getHeight() > 0) {
+            boundary = mBinding.heroSpacer.getBottom();
+        }
+        if (boundary <= 0) return;
+        int maxBottom = boundary - ResUtil.dp2px(HERO_BLOCK_BOTTOM_GAP_DP);
+        int top = Math.min(ResUtil.dp2px(HERO_BLOCK_BASE_TOP_DP), maxBottom - height);
+        top = Math.max(top, ResUtil.dp2px(HERO_BLOCK_MIN_TOP_DP));
+        if (!(hero.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) hero.getLayoutParams();
+        if (lp.topMargin == top) return;
+        lp.topMargin = top;
+        hero.setLayoutParams(lp);
+        if (mIdleMode) hero.post(() -> {
+            if (mBinding != null && mIdleMode) applyIdlePositions(false);
+        });
+    }
+
+    private void enterIdleMode() {
+        if (mBinding == null || mIdleMode || !isIdleAllowed()) return;
+        if (mBinding.heroBlock.getHeight() <= 0 || mBinding.nativeContent.getHeight() <= 0) {
+            resetIdleTimer();
+            return;
+        }
+        mIdleMode = true;
+        applyIdlePositions(true);
+    }
+
+    private void applyIdlePositions(boolean animate) {
+        if (mBinding == null) return;
+        int rootHeight = mBinding.getRoot().getHeight();
+        if (rootHeight <= 0) return;
+        float heroTarget = Math.max(0f, rootHeight - mBinding.heroBlock.getBottom() - ResUtil.dp2px(44));
+        float contentTarget = mBinding.nativeContent.getHeight() + ResUtil.dp2px(8);
+        View hero = mBinding.heroBlock;
+        View content = mBinding.nativeContent;
+        // 暗角遮罩跟着标题/简介一起下沉：顶部遮罩淡出，底部遮罩淡入接管（上方画面保持通透，文字落在底部暗角里）
+        View scrim = mBinding.heroScrim;
+        View idleScrim = mBinding.heroScrimIdle;
+        hero.animate().cancel();
+        content.animate().cancel();
+        scrim.animate().cancel();
+        idleScrim.animate().cancel();
+        scrim.setTranslationY(0f);
+        idleScrim.setTranslationY(0f);
+        if (!animate) {
+            hero.setTranslationY(heroTarget);
+            content.setTranslationY(contentTarget);
+            scrim.setAlpha(0f);
+            idleScrim.setAlpha(1f);
+            return;
+        }
+        hero.animate().translationY(heroTarget).setDuration(IDLE_ANIM_MS)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        content.animate().translationY(contentTarget).setDuration(IDLE_ANIM_MS)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        scrim.animate().alpha(0f).setDuration(IDLE_ANIM_MS).start();
+        idleScrim.animate().alpha(1f).setDuration(IDLE_ANIM_MS).start();
+    }
+
+    /** 空闲沉底态按确认键：进入当前卡片（焦点所在卡片，缺省为 Hero 当前条目）的详情页。 */
+    private void openIdleHeroCard() {
+        if (mBinding == null) return;
+        View card = mBinding.recycler.hasFocus() ? mBinding.recycler.getFocusedChild() : null;
+        wakeFromIdle();
+        if (card != null && card.performClick()) return;
+        if (mHeroItem != null) onItemClick(mHeroItem);
+    }
+
+    private void wakeFromIdle() {
+        if (mBinding == null) return;
+        mBinding.getRoot().removeCallbacks(mIdleRunnable);
+        if (!mIdleMode) {
+            resetIdleTimer();
+            return;
+        }
+        mIdleMode = false;
+        View hero = mBinding.heroBlock;
+        View content = mBinding.nativeContent;
+        View scrim = mBinding.heroScrim;
+        View idleScrim = mBinding.heroScrimIdle;
+        hero.animate().cancel();
+        content.animate().cancel();
+        scrim.animate().cancel();
+        idleScrim.animate().cancel();
+        hero.animate().translationY(0f).setDuration(320)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        content.animate().translationY(0f).setDuration(320)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        scrim.animate().alpha(1f).setDuration(320).start();
+        idleScrim.animate().alpha(0f).setDuration(320).start();
+        resetIdleTimer();
+    }
+
+    private void resetIdleState() {
+        if (mBinding == null) return;
+        mBinding.getRoot().removeCallbacks(mIdleRunnable);
+        mIdleMode = false;
+        mBinding.heroBlock.animate().cancel();
+        mBinding.nativeContent.animate().cancel();
+        mBinding.heroScrim.animate().cancel();
+        mBinding.heroScrimIdle.animate().cancel();
+        mBinding.heroBlock.setTranslationY(0f);
+        mBinding.nativeContent.setTranslationY(0f);
+        mBinding.heroScrim.setTranslationY(0f);
+        mBinding.heroScrimIdle.setTranslationY(0f);
+        mBinding.heroScrim.setAlpha(1f);
+        mBinding.heroScrimIdle.setAlpha(0f);
     }
 
     private void syncNativeContentInset() {
@@ -1041,16 +1239,32 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mBinding.heroBackdrop.postDelayed(mHeroUpdate, 180);
     }
 
-    /** Hero 文案/背景随聚焦标题切换；TMDB 内嵌数据优先，缺失时用 Vod 字段与海报兜底。 */
+    /** Hero 文案/背景随聚焦标题切换；TMDB 内嵌/匹配数据优先，缺失时按标题异步补全，最后用海报兜底。 */
     private void bindHero(Vod item) {
         if (item == null || mBinding == null) return;
+        mHeroItem = item;
+        String name = item.getName() == null ? "" : item.getName();
+        TmdbConfig config = TmdbConfig.effectiveCurrent();
         TmdbSourceDetail detail = item.getTmdb() == null ? null : item.getTmdb().getDetail();
-        String backdrop = detail == null || TextUtils.isEmpty(detail.backdropPath()) ? item.getPic()
-                : TmdbProxy.imageUrl(TmdbConfig.effectiveCurrent().getBackdropBase(), detail.backdropPath());
-        String key = item.getName() + '|' + backdrop;
+        TmdbHeroArtwork.Info info = detail == null ? new TmdbHeroArtwork.Info() : TmdbHeroArtwork.fromEmbedded(detail, config);
+        TmdbHeroArtwork.Info cached = mHeroTmdbInfoCache.get(name);
+        if (cached != null) mergeHeroInfo(info, cached);
+        boolean hasTmdbBackdrop = !TextUtils.isEmpty(info.backdropUrl);
+        String backdrop = hasTmdbBackdrop ? info.backdropUrl : (item.getPic() == null ? "" : item.getPic());
+        String logoUrl = info.logoUrl == null ? "" : info.logoUrl;
+        String overview = !TextUtils.isEmpty(info.overview) ? info.overview
+                : (item.getContent() == null ? "" : item.getContent());
+        String key = heroKey(name, hasTmdbBackdrop, backdrop, logoUrl, overview);
         if (key.equals(mHeroKey)) return;
         mHeroKey = key;
-        mBinding.heroTitle.setText(item.getName());
+        mHeroItemName = name;
+        mHeroSiteContent = item.getContent() == null ? "" : item.getContent();
+        mHeroFallbackPic = item.getPic() == null ? "" : item.getPic();
+        mHeroBackdropUrl = backdrop;
+        mHeroBackdropIsTmdb = hasTmdbBackdrop;
+        mHeroLogoUrl = logoUrl;
+        mHeroOverviewText = overview;
+        mBinding.heroTitle.setText(name);
         List<String> meta = new ArrayList<>();
         String year = !TextUtils.isEmpty(item.getYear()) ? item.getYear()
                 : detail != null && detail.releaseDate().length() >= 4 ? detail.releaseDate().substring(0, 4) : "";
@@ -1067,11 +1281,178 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         if (!TextUtils.isEmpty(item.getArea())) meta.add(item.getArea());
         mBinding.heroMeta.setText(TextUtils.join(" · ", meta));
         mBinding.heroMeta.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
-        String overview = !TextUtils.isEmpty(item.getContent()) ? item.getContent()
-                : detail == null ? "" : detail.overview();
         mBinding.heroOverview.setText(overview);
         mBinding.heroOverview.setVisibility(TextUtils.isEmpty(overview) ? View.GONE : View.VISIBLE);
-        if (!TextUtils.isEmpty(backdrop)) ImgUtil.load(item.getName(), backdrop, mBinding.heroBackdrop);
+        applyHeroLogo(name, logoUrl);
+        applyHeroImage(name, backdrop, hasTmdbBackdrop);
+        boolean needEnrich = !mHeroTmdbInfoCache.containsKey(name) && !mHeroTmdbLoading.contains(name)
+                && (detail == null || TextUtils.isEmpty(info.backdropUrl)
+                || TextUtils.isEmpty(info.logoUrl) || TextUtils.isEmpty(info.overview));
+        if (needEnrich) resolveHeroTmdbInfo(item);
+        if (mIdleMode) mBinding.heroBlock.post(() -> {
+            if (mIdleMode && mBinding != null) applyIdlePositions(false);
+        });
+    }
+
+    private static void mergeHeroInfo(TmdbHeroArtwork.Info target, TmdbHeroArtwork.Info source) {
+        if (target == null || source == null) return;
+        if (TextUtils.isEmpty(target.backdropUrl)) target.backdropUrl = source.backdropUrl;
+        if (TextUtils.isEmpty(target.logoUrl)) target.logoUrl = source.logoUrl;
+        if (TextUtils.isEmpty(target.overview)) target.overview = source.overview;
+        if (target.rating <= 0) target.rating = source.rating;
+    }
+
+    private static String heroKey(String name, boolean tmdbBackdrop, String backdrop, String logo, String overview) {
+        return name + '|' + (tmdbBackdrop ? "tmdb:" : "poster:") + backdrop + '|' + logo + '|'
+                + (overview == null ? 0 : overview.hashCode());
+    }
+
+    /** 有 TMDB 横版剧照时原画全屏铺底；否则模糊海报做氛围背景，叠加右侧清晰卡片。 */
+    private void applyHeroImage(String name, String url, boolean tmdbBackdrop) {
+        if (mBinding == null) return;
+        if (tmdbBackdrop) {
+            // 原画下载期间先展示方案1（模糊海报 + 右上卡片），加载完成后淡入原画并隐藏卡片
+            mHeroPosterFallback = !TextUtils.isEmpty(mHeroFallbackPic);
+            syncHeroVisibility();
+            if (!TextUtils.isEmpty(mHeroFallbackPic)) loadHeroPosterFallback(mHeroFallbackPic);
+            mBinding.heroBackdropOriginal.animate().cancel();
+            mBinding.heroBackdropOriginal.setAlpha(0f);
+            if (TextUtils.isEmpty(url)) {
+                mHeroBackdropToken = "";
+                return;
+            }
+            final String token = name + "|" + url;
+            mHeroBackdropToken = token;
+            ImgUtil.loadCrisp(url, mBinding.heroBackdropOriginal, () -> {
+                if (mBinding == null || !TextUtils.equals(token, mHeroBackdropToken)) return;
+                mBinding.heroBackdropOriginal.animate().alpha(1f).setDuration(260).start();
+                mHeroPosterFallback = false;
+                syncHeroVisibility();
+            }, () -> {
+                if (mBinding == null || !TextUtils.equals(token, mHeroBackdropToken)) return;
+                mBinding.heroBackdropOriginal.setAlpha(0f);
+                if (!TextUtils.isEmpty(mHeroFallbackPic)) {
+                    mHeroPosterFallback = true;
+                    syncHeroVisibility();
+                    loadHeroPosterFallback(mHeroFallbackPic);
+                } else {
+                    mHeroPosterFallback = false;
+                    syncHeroVisibility();
+                }
+            });
+            return;
+        }
+        mHeroBackdropToken = "";
+        mHeroPosterFallback = true;
+        mBinding.heroBackdropOriginal.animate().cancel();
+        mBinding.heroBackdropOriginal.setAlpha(0f);
+        syncHeroVisibility();
+        if (TextUtils.isEmpty(url)) {
+            mBinding.heroBackdrop.setImageDrawable(null);
+            return;
+        }
+        loadHeroPosterFallback(url);
+    }
+
+    /** 方案1：模糊暗化竖版海报做氛围底，右上显示清晰海报卡片（不写失败占位）。 */
+    private void loadHeroPosterFallback(String url) {
+        if (mBinding == null || TextUtils.isEmpty(url)) return;
+        try {
+            Glide.with(mBinding.heroBackdrop).load(ImgUtil.getUrl(url))
+                    .transform(new HeroPosterBlurTransformation())
+                    .error(new ColorDrawable(0xFF000000))
+                    .into(mBinding.heroBackdrop);
+        } catch (Throwable e) {
+            mBinding.heroBackdrop.setImageDrawable(new ColorDrawable(0xFF000000));
+        }
+        final String posterToken = mHeroItemName + "|poster|" + url;
+        mHeroPosterToken = posterToken;
+        ImgUtil.loadCrisp(url, mBinding.heroPoster, null, () -> {
+            if (mBinding != null && TextUtils.equals(posterToken, mHeroPosterToken) && mHeroPosterFallback) {
+                mBinding.heroPosterFrame.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    /** 有 TMDB 标题 PNG 时替换左侧文字剧名；加载失败或取消则保持文本标题。 */
+    private void applyHeroLogo(String name, String logoUrl) {
+        if (mBinding == null) return;
+        mHeroLogoUrl = logoUrl == null ? "" : logoUrl;
+        if (TextUtils.isEmpty(mHeroLogoUrl)) {
+            mHeroLogoToken = "";
+            ImgUtil.cancelLogo(mBinding.heroLogo);
+            mBinding.heroLogo.setImageDrawable(null);
+            mBinding.heroLogo.setVisibility(View.GONE);
+            mBinding.heroTitle.setVisibility(View.VISIBLE);
+            return;
+        }
+        final String token = name + "|" + mHeroLogoUrl;
+        mHeroLogoToken = token;
+        mBinding.heroLogo.setVisibility(View.GONE);
+        mBinding.heroTitle.setVisibility(View.VISIBLE);
+        ImgUtil.loadLogo(mHeroLogoUrl, mBinding.heroLogo, () -> {
+            if (mBinding == null || !TextUtils.equals(token, mHeroLogoToken)) return;
+            mBinding.heroLogo.setVisibility(View.VISIBLE);
+            mBinding.heroTitle.setVisibility(View.GONE);
+            mBinding.heroBlock.post(() -> {
+                if (mBinding != null && mIdleMode) applyIdlePositions(false);
+            });
+        }, () -> {
+            if (mBinding == null || !TextUtils.equals(token, mHeroLogoToken)) return;
+            mBinding.heroLogo.setVisibility(View.GONE);
+            mBinding.heroTitle.setVisibility(View.VISIBLE);
+            mBinding.heroBlock.post(() -> {
+                if (mBinding != null && mIdleMode) applyIdlePositions(false);
+            });
+        });
+    }
+
+    /** 站点未内嵌完整 TMDB 数据时，按标题异步匹配并拉取原画剧照、中文标题 PNG、TMDB 简介。 */
+    private void resolveHeroTmdbInfo(Vod item) {
+        if (item == null || TextUtils.isEmpty(item.getName())) return;
+        TmdbConfig config = TmdbConfig.effectiveCurrent();
+        if (!config.isReady()) return;
+        String name = item.getName();
+        if (mHeroTmdbInfoCache.containsKey(name) || !mHeroTmdbLoading.add(name)) return;
+        Task.execute(() -> {
+            TmdbHeroArtwork.Info info;
+            try {
+                info = TmdbHeroArtwork.resolve(new TmdbService(), config, name, item);
+            } catch (Throwable ignored) {
+                info = null;
+            }
+            final TmdbHeroArtwork.Info result = info == null ? new TmdbHeroArtwork.Info() : info;
+            mHeroTmdbLoading.remove(name);
+            mHeroTmdbInfoCache.put(name, result);
+            if (isFinishing() || isDestroyed()) return;
+            App.post(() -> {
+                if (isFinishing() || isDestroyed() || mBinding == null) return;
+                if (!TextUtils.equals(name, mHeroItemName)) return;
+                applyHeroTmdbInfo(name, result);
+            });
+        });
+    }
+
+    private void applyHeroTmdbInfo(String name, TmdbHeroArtwork.Info info) {
+        if (mBinding == null || info == null || !TextUtils.equals(name, mHeroItemName)) return;
+        if (!TextUtils.isEmpty(info.backdropUrl)) {
+            mHeroBackdropUrl = info.backdropUrl;
+            mHeroBackdropIsTmdb = true;
+            applyHeroImage(name, info.backdropUrl, true);
+        }
+        if (!TextUtils.isEmpty(info.logoUrl)) {
+            mHeroLogoUrl = info.logoUrl;
+            applyHeroLogo(name, info.logoUrl);
+        }
+        if (!TextUtils.isEmpty(info.overview)) {
+            mHeroOverviewText = info.overview;
+            mBinding.heroOverview.setText(info.overview);
+            mBinding.heroOverview.setVisibility(View.VISIBLE);
+        }
+        mHeroKey = heroKey(name, mHeroBackdropIsTmdb, mHeroBackdropUrl, mHeroLogoUrl, mHeroOverviewText);
+        if (mIdleMode) mBinding.heroBlock.post(() -> {
+            if (mIdleMode && mBinding != null) applyIdlePositions(false);
+        });
     }
 
     /** 首页内容区只保留一条横向滑动卡片行（推荐优先，历史兜底），清空加载态与旧行。 */
@@ -1340,6 +1721,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         }
         mHomeFilterAdapter.clear();
         for (Filter filter : mHomeFilters) mHomeFilterAdapter.add(getHomeFilterRow(filter));
+        resetIdleState();
         mHomeFilterVisible = true;
         item.setFilter(true);
         mBinding.heroBlock.setVisibility(View.GONE);
@@ -1360,6 +1742,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mHomeFilterAdapter.clear();
         updateFilterFocusChain(false);
         if (restoreFocus) mBinding.typeRecycler.requestFocus();
+        resetIdleTimer();
     }
 
     private void updateFilterFocusChain(boolean filterVisible) {
@@ -1445,7 +1828,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     public void onItemClick(Vod item) {
         if (item.isAction()) com.fongmi.android.tv.content.ActionCardHelper.handleAction(this, getHome().getKey(), item.getAction());
         else if (getHome().isIndex()) com.fongmi.android.tv.ui.helper.ActivityLauncher.startCollectFull(this, item.getName(), null, null, null, null);
-        else VideoActivity.start(this, getHome().getKey(), item.getId(), item.getName(), item.getPic());
+        else com.fongmi.android.tv.ui.helper.DetailRoute.open(this, getHome().getKey(), item.getId(), item.getName(), item.getPic());
     }
 
     @Override
@@ -1458,7 +1841,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     public void onItemClick(History item) {
-        HistoryResumeCoordinator.open(this, item);
+        if (!com.fongmi.android.tv.ui.helper.DetailRoute.openHistory(this, item))
+            HistoryResumeCoordinator.open(this, item);
     }
 
     @Override
@@ -1563,6 +1947,23 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (mIdleMode) {
+            int action = event.getAction();
+            if (action == KeyEvent.ACTION_DOWN && KeyUtil.isEnterKey(event)) {
+                // 空闲沉底态：确认键直接进入当前 Hero 对应卡片的详情页
+                openIdleHeroCard();
+                return true;
+            }
+            if (action == KeyEvent.ACTION_DOWN && (KeyUtil.isLeftKey(event) || KeyUtil.isRightKey(event))) {
+                // 空闲沉底态：左右键只切换卡片（联动 Hero 标题/简介/背景），保持分类胶囊与卡片行隐藏；
+                // 若焦点不在卡片行先拉回卡片行，避免去切屏幕外的分类胶囊或工具条。
+                if (!mBinding.recycler.hasFocus()) mBinding.recycler.requestFocus();
+                return super.dispatchKeyEvent(event);
+            }
+            if (action == KeyEvent.ACTION_DOWN) wakeFromIdle();
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN || event.getAction() == KeyEvent.ACTION_UP) resetIdleTimer();
         if (KeyUtil.isMenuKey(event)) {
             if (mHomeFilterVisible || isCategoryVisible()) updateFilter(mCurrentType);
             else onHomeMenuKey();
@@ -1587,6 +1988,18 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.recycler.hasFocus() && mBinding.typeRecycler.getVisibility() == View.VISIBLE) updateToolbarVisibility(true);
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.livePill) return requestHomeFocus();
         return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event != null && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (mIdleMode) {
+                wakeFromIdle();
+                return true;
+            }
+            resetIdleTimer();
+        }
+        return super.dispatchTouchEvent(event);
     }
 
     private boolean dispatchWebConfirmKey(KeyEvent event) {
@@ -1661,9 +2074,11 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         FollowingScheduler.enqueueDueNow(this);
         setFunc();
         refreshFollowingCount();
+        mResumed = true;
         syncTypeItems();
         resumeTypeSwitch();
         resumeDeferredFragmentWork();
+        resetIdleTimer();
     }
 
     /** 回到前台后补做在「已保存状态」窗口里被推迟的分类页清理与首页内容刷新。 */
@@ -1682,6 +2097,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     protected void onPause() {
+        mResumed = false;
+        resetIdleState();
         invalidatePendingFocusRequests();
         if (mFolder != null) mFolder.clearContentFocusRequest();
         mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
@@ -1755,6 +2172,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     protected void onDestroy() {
+        mHeroGeneration++;
+        resetIdleState();
+        if (mBinding != null) ImgUtil.cancelLogo(mBinding.heroLogo);
         PreviousProcessCrashRecovery.release(this);
         invalidatePendingFocusRequests();
         if (mFolder != null) mFolder.clearContentFocusRequest();

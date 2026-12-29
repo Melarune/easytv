@@ -6494,9 +6494,6 @@ private boolean runtimeSourceOnly;
 
     private void saveHistory(boolean exit) {
         if (isOriginSession()) { persistOriginProgress(exit); return; }
-        android.util.Log.d("VideoActivityTv", "saveHistory: exit=" + exit + " mHistory=" + (mHistory != null) +
-            " canSave=" + (mHistory != null ? mHistory.canSave() : "null") +
-            " incognito=" + SettingSource.current().getBoolean("incognito", false));
         if (mHistory == null || SettingSource.current().getBoolean("incognito", false)) return;
         if (service() != null && isOwner()) {
             if (!tmdbHistoryResumePending) {
@@ -6522,7 +6519,6 @@ private boolean runtimeSourceOnly;
         Task.execute(() -> {
             if (history.getDuration() > 0) history.merge().save();
             else history.save();
-            android.util.Log.d("VideoActivityTv", "saveHistory: saved! key=" + history.getKey());
             // 持久化集数位置缓存
             EpisodePositionCache.get().save();
             if (exit) RefreshEvent.history();
@@ -6993,7 +6989,6 @@ private boolean runtimeSourceOnly;
 
     @Override
     protected void onPrepare() {
-        android.util.Log.d("VideoActivityTv", "onPrepare: setting Clock callback");
         setPlayerKernel();
         setDecode();
         setLut();
@@ -7249,7 +7244,6 @@ private boolean runtimeSourceOnly;
 
     @Override
     public void onTimeChanged(long time) {
-        android.util.Log.d("VideoActivityTv", "onTimeChanged: isOwner=" + isOwner() + " mHistory=" + (mHistory != null));
         if (!isOwner() || mHistory == null) return;
         long position, duration;
         mHistory.setCreateTime(time);
@@ -7263,7 +7257,6 @@ private boolean runtimeSourceOnly;
         if (mKaraoke != null) mKaraoke.update(player(), mLyrics == null ? null : mLyrics.getLines());
         position = mHistory.getPosition();
         duration = mHistory.getDuration();
-        android.util.Log.d("VideoActivityTv", "onTimeChanged: position=" + position + " duration=" + duration + " canSave=" + mHistory.canSave());
         PlaybackEventCollector.get().onProgress(mHistory, player());
         if (mHistory.canSave() && mHistory.canSync()) syncHistory();
         if (applyAutoIntroSkip()) return;

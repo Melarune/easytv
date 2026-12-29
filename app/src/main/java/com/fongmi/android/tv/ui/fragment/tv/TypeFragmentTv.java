@@ -317,7 +317,7 @@ public class TypeFragmentTv extends BaseFragment implements CustomScrollerTv.Cal
             } else if (isHistoryResume()) {
                 item.setSite(getSite());
                 HistoryResumeCoordinator.openSelected(requireActivity(), getHistoryResumeCid(), getHistoryResumeKey(), getHistoryResumeTargetCid(), item);
-            } else {
+            } else if (!com.fongmi.android.tv.ui.helper.DetailRoute.open(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic(), isFolder() ? item.getName() : null, null, null, false)) {
                 com.fongmi.android.tv.ui.helper.ActivityLauncher.startEpisode(requireActivity(), "com.fongmi.android.tv.ui.activity.VideoActivity", getKey(), item.getId(), item.getName(), item.getPic(), isFolder() ? item.getName() : null);
             }
         }
