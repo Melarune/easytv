@@ -34,11 +34,15 @@ import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Cache;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Config;
+import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.bean.Func;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Style;
+import com.fongmi.android.tv.bean.TmdbConfig;
+import com.fongmi.android.tv.bean.TmdbSourceDetail;
+import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.ActivityHomeTvBinding;
 import com.fongmi.android.tv.db.AppDatabase;
@@ -74,6 +78,7 @@ import com.fongmi.android.tv.ui.dialog.ExitConfirmDialog;
 import com.fongmi.android.tv.ui.dialog.HomeMenuDialog;
 import com.fongmi.android.tv.ui.dialog.tv.SiteDialogTv;
 import com.fongmi.android.tv.ui.fragment.tv.FolderFragmentTv;
+import com.fongmi.android.tv.ui.presenter.FilterPresenter;
 import com.fongmi.android.tv.ui.presenter.FuncPresenter;
 import com.fongmi.android.tv.ui.presenter.HeaderPresenter;
 import com.fongmi.android.tv.ui.presenter.HistoryPresenter;
@@ -81,6 +86,8 @@ import com.fongmi.android.tv.ui.presenter.ProgressPresenter;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
 import com.fongmi.android.tv.service.Clock;
 import com.fongmi.android.tv.utils.CrashRestartMode;
+import com.fongmi.android.tv.utils.ImgUtil;
+import com.fongmi.android.tv.utils.TmdbProxy;
 import com.fongmi.android.tv.utils.PreviousProcessCrashRecovery;
 import com.fongmi.android.tv.ui.helper.FileChooser;
 import com.fongmi.android.tv.ui.helper.LegacyMigrationGuide;
@@ -104,6 +111,7 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -117,9 +125,15 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private static final long CONFIRM_LONG_PRESS_MS = 550;
 
     private ActivityHomeTvBinding mBinding;
+    private ArrayObjectAdapter mRecommendAdapter;
+    private ListRow mRecommendRow;
     private ArrayObjectAdapter mHistoryAdapter;
-    private ArrayObjectAdapter mFuncAdapter;
+    private ListRow mHistoryRow;
     private ArrayObjectAdapter mAdapter;
+    private ArrayObjectAdapter mHomeFilterAdapter;
+    private List<Filter> mHomeFilters = Collections.emptyList();
+    private final HashMap<String, String> mHomeFilterExtend = new HashMap<>();
+    private boolean mHomeFilterVisible;
     private HistoryPresenter mPresenter;
     private SiteViewModel mViewModel;
     private TypeAdapterTv mTypeAdapter;
@@ -150,6 +164,11 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private Runnable mPendingTypeUpdate;
     private boolean mTypeUpdatePosted;
     private Runnable mPendingCategoryFocus;
+    private Vod mPendingHero;
+    private String mHeroKey = "";
+    private final Runnable mHeroUpdate = () -> {
+        if (mPendingHero != null) bindHero(mPendingHero);
+    };
     private final Runnable mTypeSwitch = this::switchType;
     private final Runnable mWebConfirmLongPress = this::triggerWebFocusedLongPress;
     private final Runnable mDelayedInitConfig = this::initConfig;
@@ -233,6 +252,12 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     @Override
     protected void initEvent() {
         mBinding.title.setListener(this);
+        // CatTV 顶栏：LIVE 左侧图标按钮切换站源，LIVE 胶囊进入直播；快捷按钮行不再占据首屏。
+        mBinding.logo.setOnClickListener(view -> showDialog());
+        mBinding.livePill.setOnClickListener(view -> LiveActivityTv.start(this));
+        mBinding.homeSearch.setOnClickListener(view -> SearchActivity.start(this));
+        mBinding.homeKeep.setOnClickListener(view -> KeepActivity.start(this));
+        mBinding.homeSetting.setOnClickListener(view -> com.fongmi.android.tv.ui.helper.ActivityLauncher.startByClass(this, "com.fongmi.android.tv.ui.activity.SettingActivity"));
         mBinding.toolbar.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             syncNativeContentInset();
             syncWebOverlayLayout();
@@ -352,13 +377,30 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         if (position >= 0) scheduleTypeSwitch(position);
     }
 
+    /** 切换分类胶囊时复用首页横滑 3:2 卡片行，布局保持不变（对齐 CatTV 交互）。 */
+    private void loadCategoryIntoHome(Class item) {
+        loadCategoryIntoHome(item, null);
+    }
+
+    private void loadCategoryIntoHome(Class item, HashMap<String, String> extend) {
+        if (item == null || isFinishing() || isDestroyed()) return;
+        if (!isCurrentCategory(item)) {
+            hideHomeFilter(false);
+            mHomeFilterExtend.clear();
+        }
+        mCurrentType = item;
+        loadingHomeCategory = true;
+        mAdapter.clear();
+        mAdapter.add("progress");
+        mViewModel.categoryContent(getHome().getKey(), item.getTypeId(), "1", true,
+                extend != null ? extend : new HashMap<>(mHomeFilterExtend));
+    }
+
     private void switchType() {
         int position = mPendingTypePosition;
         if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         if (!SettingSource.current().getBoolean("home_vod_auto_load", true) || position < 0 || position >= mTypeAdapter.getItemCount()) return;
-        Class item = mTypeAdapter.get(position);
-        if (item.isHome()) showHomeContent();
-        else showCategoryContent(item);
+        loadCategoryIntoHome(mTypeAdapter.get(position));
     }
 
     @Override
@@ -377,41 +419,14 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         int position = mTypeAdapter.indexOf(item);
         int target = position + (towardEnd ? 1 : -1);
         if (position < 0 || target < 0 || target >= mTypeAdapter.getItemCount()) return null;
-        Class candidate = mTypeAdapter.get(target);
-        return candidate.isHome() ? null : candidate;
-    }
-
-    private void focusFirstCard(Class item) {
-        showCategoryContent(item);
-        getSupportFragmentManager().executePendingTransactions();
-        if (mFolder != null && isCurrentCategory(item)) mFolder.requestContentFocus(0, focusGeneration);
+        return mTypeAdapter.get(target);
     }
 
     private void focusCategoryButton(Class item) {
         if (item == null || getSupportFragmentManager().isStateSaved()) return;
-        showCategoryContent(item);
-        // Complete the switch before checking the new page; otherwise the posted callback can
-        // run while the target fragment is not added yet and drop the header/focus restoration.
-        getSupportFragmentManager().executePendingTransactions();
-        final int generation = ++focusGeneration;
-        mPendingCategoryFocus = () -> {
-            if (generation != focusGeneration) return;
-            mPendingCategoryFocus = null;
-            if (isFinishing() || isDestroyed() || !isCurrentCategory(item) || mFolder == null) return;
-            int position = mTypeAdapter.indexOf(item);
-            if (position < 0 || mBinding.typeRecycler.getSelectedPosition() != position) return;
-            mBinding.typeRecycler.setVisibility(View.VISIBLE);
-            updateToolbarVisibility(true);
-            mBinding.typeRecycler.requestFocus();
-            mFolder.scrollContentToTop(generation);
-            mBinding.typeRecycler.setSelectedPosition(position, holder -> {
-                if (generation != focusGeneration || !mBinding.typeRecycler.hasFocus()) return;
-                if (isCurrentCategory(item) && mBinding.typeRecycler.getSelectedPosition() == position) {
-                    holder.itemView.requestFocus();
-                }
-            });
-        };
-        mBinding.typeRecycler.post(mPendingCategoryFocus);
+        loadCategoryIntoHome(item);
+        int position = mTypeAdapter.indexOf(item);
+        if (position >= 0) mBinding.typeRecycler.setSelectedPosition(position);
     }
 
     private void invalidatePendingFocusRequests() {
@@ -425,6 +440,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     private void showHomeContent() {
         invalidatePendingFocusRequests();
+        hideHomeFilter(false);
+        mHomeFilterExtend.clear();
         mCurrentType = null;
         // 分类页里的滚动隐藏是分类页的临时状态，不该跨内容模式留下来：否则在分类页往下滚过
         // 再返回首页，记录下来的“不想显示”会让首页工具条一直藏着（CustomVerticalGridView
@@ -614,8 +631,19 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     private void applyToolbarVisibility() {
         boolean show = toolbarRequestedVisible && webToolbarVisible && !isCategoryVisible();
         mBinding.toolbar.setVisibility(show ? View.VISIBLE : View.GONE);
+        syncHeroVisibility();
         syncNativeContentInset();
         syncWebOverlayLayout();
+    }
+
+    /** Hero（背景/文案/占位）只属于首页推荐态；分类页恢复全高网格，WebHome 由 webOverlay 覆盖。 */
+    private void syncHeroVisibility() {
+        int visibility = isCategoryVisible() ? View.GONE : View.VISIBLE;
+        mBinding.heroBackdrop.setVisibility(visibility);
+        mBinding.heroScrim.setVisibility(visibility);
+        // 筛选面板展开时只隐藏 Hero 文案，背景剧照和分类/卡片位置保持不变
+        mBinding.heroBlock.setVisibility(isCategoryVisible() || mHomeFilterVisible ? View.GONE : View.VISIBLE);
+        mBinding.heroSpacer.setVisibility(visibility);
     }
 
     private void syncNativeContentInset() {
@@ -649,8 +677,8 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private boolean isTopRow(int position) {
-        int history = mAdapter.indexOf(R.string.home_history);
-        return history == -1 || position < history;
+        // 对齐 CatTV TV 首页：顶栏与分类胶囊常驻，不随内容行焦点隐藏。
+        return true;
     }
 
     private void checkAction(Intent intent) {
@@ -682,16 +710,17 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         selector.addPresenter(Integer.class, new HeaderPresenter());
         selector.addPresenter(String.class, new ProgressPresenter());
         selector.addPresenter(Vod.class, new VodPresenter(this, Style.list()));
-        // 首页三条卡片行统一读设计系统的 TV 卡片间距 token（§6「TV 横向间距 20dp」）。
-        // 此前是硬编码 16dp，而 webhtv_size_tv_card_gap 只声明、从未被引用。
+        // 首页卡片行统一读设计系统的 TV 卡片间距 token（§6「TV 横向间距 20dp」）。
         int tvCardGap = ResUtil.dpOf(R.dimen.webhtv_size_tv_card_gap);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(tvCardGap), VodPresenter.class);
-        // 功能区按钮少且默认就溢出一屏，左右到头环绕才能连续换焦；点播/历史行是长列表，
-        // 环绕会把滚动位置甩回另一端，所以只有这一行开启。
-        selector.addPresenter(ListRow.class, new CustomRowPresenter(tvCardGap).setWrapFocus(true), FuncPresenter.class);
-        selector.addPresenter(ListRow.class, new CustomRowPresenter(tvCardGap, FocusHighlight.ZOOM_FACTOR_SMALL, HorizontalGridView.FOCUS_SCROLL_ALIGNED), HistoryPresenter.class);
+        selector.addPresenter(ListRow.class, new CustomRowPresenter(tvCardGap), FuncPresenter.class);
+        selector.addPresenter(ListRow.class, new CustomRowPresenter(tvCardGap), HistoryPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
+        CustomSelector filterSelector = new CustomSelector();
+        filterSelector.addPresenter(ListRow.class, new CustomRowPresenter(8, FocusHighlight.ZOOM_FACTOR_NONE, HorizontalGridView.FOCUS_SCROLL_ALIGNED, true), FilterPresenter.class);
+        mBinding.filterPanel.setAdapter(new ItemBridgeAdapter(mHomeFilterAdapter = new ArrayObjectAdapter(filterSelector)));
+        mBinding.filterPanel.setVerticalSpacing(ResUtil.dp2px(4));
         mBinding.typeRecycler.setHorizontalSpacing(ResUtil.dp2px(16));
         mBinding.typeRecycler.setRowHeight(android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         mBinding.typeRecycler.setAdapter(mTypeAdapter = new TypeAdapterTv(this));
@@ -755,14 +784,20 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private boolean isHomeCategoryResult(Result result) {
-        return loadingHomeCategory && result.getTypes().isEmpty();
+        // 分类胶囊切换走首页横滑卡片行，分类请求结果一律不得覆盖胶囊列表。
+        return loadingHomeCategory;
     }
 
     private void setAdapter() {
+        // 对齐 CatTV TV 首页：单行横向滑动的 3:2 横卡，无快捷按钮行、无行标题。
+        // 首页有推荐时显示推荐行，无推荐时显示历史行，始终只占一条卡片行。
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
-        if (Setting.isHomeHistory()) mAdapter.add(R.string.home_history);
-        mAdapter.add(R.string.home_recommend);
+        mHistoryRow = new ListRow(mHistoryAdapter);
+        // CatTV 卡片：150×100dp 3:2 图 + 图下标题，一屏可见 5 张以上并可横向滑动。
+        Style heroStyle = new Style("rect", 1.5f);
+        int[] heroSize = {ResUtil.dp2px(150), ResUtil.dp2px(100)};
+        mRecommendAdapter = new ArrayObjectAdapter(new VodPresenter(this, heroStyle, heroSize, true));
+        mRecommendRow = new ListRow(mRecommendAdapter);
     }
 
     private void setTitle() {
@@ -831,12 +866,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     /**
      * 还没有配置内容源：这不是失败，所以**不接管首页**。
      *
-     * <p>点播/直播/设置这一行不是独立导航栏，而是首页列表的第一行（{@link #setFunc()}
-     * 往 {@code mFuncAdapter} 里填按钮）；一旦走 {@code progressLayout.showEmpty()}，
-     * {@code ProgressLayout} 会把内容视图整块 INVISIBLE，导航行跟着消失——新装用户只剩一个
-     * 「添加接口」按钮，连设置都进不去。因此这里照常进入内容态（导航恢复）；导航行仍只由
-     * {@code HomeButton.getVisibleButtons()} 构成，不再额外插入「添加接口」入口（添加接口走
-     * 既有的「设置 → 点播」管理面板）。
+     * <p>TV 首页的站源切换、直播、搜索、收藏、设置均常驻顶栏，不再依赖卡片区的功能按钮行；
+     * 一旦走 {@code progressLayout.showEmpty()}，{@code ProgressLayout} 会把内容视图整块
+     * INVISIBLE，顶栏仍可见，新装用户依然能进设置添加接口。
      */
     private void showNoConfig() {
         showContent();
@@ -875,9 +907,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void setFocus() {
-        mBinding.title.setSelected(true);
-        mBinding.title.setFocusable(true);
-        if (!mBinding.title.hasFocus()) mBinding.recycler.requestFocus();
+        updateToolbarVisibility(true);
+        if (mBinding.typeRecycler.getVisibility() == View.VISIBLE && mBinding.typeRecycler.requestFocus()) return;
+        if (!mBinding.livePill.hasFocus()) mBinding.recycler.requestFocus();
     }
 
     private void getVideo() {
@@ -919,7 +951,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         mHomeResult = Result.empty();
         loadingHomeCategory = false;
         if (!SettingSource.current().getBoolean("home_vod_auto_load", true)) mBinding.typeRecycler.setVisibility(View.GONE);
-        clearRecommendRows();
+        mAdapter.clear();
         mAdapter.add("progress");
         mViewModel.homeContent();
     }
@@ -939,9 +971,9 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             runTypeMutation(this::clearTypes);
             return;
         }
+        // 对齐 CatTV：分类胶囊只展示站点真实分类，不额外合成"首页"项。
         List<Class> items = new ArrayList<>();
-        if (SettingSource.current().getBoolean("home_vod_auto_load", true)) items.add(createHomeType());
-        items.addAll(result.getTypes());
+        if (SettingSource.current().getBoolean("home_vod_auto_load", true)) items.addAll(result.getTypes());
         runTypeMutation(() -> applyTypes(items));
     }
 
@@ -953,18 +985,11 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     private void applyTypes(List<Class> items) {
         mTypeAdapter.addAll(items);
-        if (SettingSource.current().getBoolean("home_vod_auto_load", true)) {
+        if (SettingSource.current().getBoolean("home_vod_auto_load", true) && !items.isEmpty()) {
             mBinding.typeRecycler.setSelectedPosition(0);
             scheduleTypeSwitch(0);
         }
         updateTypeRecyclerVisibility();
-    }
-
-    private Class createHomeType() {
-        Class home = new Class();
-        home.setTypeId("home");
-        home.setTypeName(getString(R.string.home));
-        return home;
     }
 
     private void updateTypeRecyclerVisibility() {
@@ -979,49 +1004,83 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     private void syncTypeItems() {
         boolean enabled = SettingSource.current().getBoolean("home_vod_auto_load", true);
-        boolean hasHome = mTypeAdapter.getItemCount() > 0 && mTypeAdapter.get(0).isHome();
-        if (mHomeResult != null && !mHomeResult.getTypes().isEmpty() && enabled != hasHome) setTypes(mHomeResult);
+        boolean hasTypes = mTypeAdapter.getItemCount() > 0;
+        if (mHomeResult != null && !mHomeResult.getTypes().isEmpty() && enabled != hasTypes) setTypes(mHomeResult);
         else updateTypeRecyclerVisibility();
     }
 
     private void addVideo(Result result) {
-        if (!loadingHomeCategory && result.getList().isEmpty() && !result.getTypes().isEmpty()) {
+        // 默认加载点播时 applyTypes 已调度首个分类，这里不再重复发起同一请求。
+        if (!loadingHomeCategory && result.getList().isEmpty() && !result.getTypes().isEmpty()
+                && !SettingSource.current().getBoolean("home_vod_auto_load", true)) {
             Class type = result.getTypes().get(0);
             SpiderDebug.log("home", "home list empty, auto open first category key=%s tid=%s", getHome().getKey(), type.getTypeId());
             loadingHomeCategory = true;
+            mAdapter.clear();
             mAdapter.add("progress");
             mViewModel.categoryContent(getHome().getKey(), type.getTypeId(), "1", true, new java.util.HashMap<>());
             return;
         }
         loadingHomeCategory = false;
-        Style style = result.getStyle(getHome().getStyle());
-        if (style.isList()) mAdapter.addAll(mAdapter.size(), result.getList());
-        else addGrid(result.getList(), style);
+        clearRecommendRows();
+        if (!result.getList().isEmpty()) {
+            // 对齐 CatTV：所有推荐项进入同一条横向滑动行，按卡片焦点联动 Hero。
+            mRecommendAdapter.setItems(result.getList(), new BaseDiffCallback<Vod>());
+            mAdapter.add(mRecommendRow);
+            bindHero(result.getList().get(0));
+        } else {
+            getHistory();
+        }
     }
 
+    @Override
+    public void onItemFocused(Vod item) {
+        // 快速横移时不逐张解码全屏图：停稳 180ms 后再切 Hero。
+        mPendingHero = item;
+        mBinding.heroBackdrop.removeCallbacks(mHeroUpdate);
+        mBinding.heroBackdrop.postDelayed(mHeroUpdate, 180);
+    }
+
+    /** Hero 文案/背景随聚焦标题切换；TMDB 内嵌数据优先，缺失时用 Vod 字段与海报兜底。 */
+    private void bindHero(Vod item) {
+        if (item == null || mBinding == null) return;
+        TmdbSourceDetail detail = item.getTmdb() == null ? null : item.getTmdb().getDetail();
+        String backdrop = detail == null || TextUtils.isEmpty(detail.backdropPath()) ? item.getPic()
+                : TmdbProxy.imageUrl(TmdbConfig.effectiveCurrent().getBackdropBase(), detail.backdropPath());
+        String key = item.getName() + '|' + backdrop;
+        if (key.equals(mHeroKey)) return;
+        mHeroKey = key;
+        mBinding.heroTitle.setText(item.getName());
+        List<String> meta = new ArrayList<>();
+        String year = !TextUtils.isEmpty(item.getYear()) ? item.getYear()
+                : detail != null && detail.releaseDate().length() >= 4 ? detail.releaseDate().substring(0, 4) : "";
+        if (!TextUtils.isEmpty(year)) meta.add(year);
+        if (!TextUtils.isEmpty(item.getRemarks())) meta.add(item.getRemarks().replace("分分", "分"));
+        String genre = item.getTypeName();
+        if (TextUtils.isEmpty(genre) && detail != null && detail.genres() != null && detail.genres().size() > 0
+                && detail.genres().get(0).isJsonObject()) {
+            genre = detail.genres().get(0).getAsJsonObject().has("name")
+                    ? detail.genres().get(0).getAsJsonObject().get("name").getAsString() : "";
+        }
+        if (!TextUtils.isEmpty(genre)) meta.add(genre);
+        if (detail != null && detail.voteAverage() > 0) meta.add(String.format(Locale.US, "TMDB %.1f", detail.voteAverage()));
+        if (!TextUtils.isEmpty(item.getArea())) meta.add(item.getArea());
+        mBinding.heroMeta.setText(TextUtils.join(" · ", meta));
+        mBinding.heroMeta.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
+        String overview = !TextUtils.isEmpty(item.getContent()) ? item.getContent()
+                : detail == null ? "" : detail.overview();
+        mBinding.heroOverview.setText(overview);
+        mBinding.heroOverview.setVisibility(TextUtils.isEmpty(overview) ? View.GONE : View.VISIBLE);
+        if (!TextUtils.isEmpty(backdrop)) ImgUtil.load(item.getName(), backdrop, mBinding.heroBackdrop);
+    }
+
+    /** 首页内容区只保留一条横向滑动卡片行（推荐优先，历史兜底），清空加载态与旧行。 */
     private void clearRecommendRows() {
-        mAdapter.remove("progress");
-        int index = getRecommendIndex();
-        if (mAdapter.size() > index) mAdapter.removeItems(index, mAdapter.size() - index);
+        mAdapter.clear();
     }
 
-    private void addGrid(List<Vod> items, Style style) {
-        List<ListRow> rows = new ArrayList<>();
-        VodPresenter presenter = new VodPresenter(this, style);
-        for (List<Vod> part : Lists.partition(items, Product.getColumn(style))) {
-            ArrayObjectAdapter adapter = new ArrayObjectAdapter(presenter);
-            adapter.addAll(0, part);
-            rows.add(new ListRow(adapter));
-        }
-        mAdapter.addAll(mAdapter.size(), rows);
-    }
-
+    /** 快捷按钮行已从 TV 首页移除：直播/搜索/收藏/设置/站源切换均收敛到顶栏。 */
     private void setFunc() {
-        List<Func> items = new ArrayList<>();
-        for (com.fongmi.android.tv.bean.HomeButton button : com.fongmi.android.tv.bean.HomeButton.getVisibleButtons()) {
-            items.add(Func.create(button.getResId()));
-        }
-        mFuncAdapter.setItems(items, new BaseDiffCallback<Func>());
     }
 
     private void refreshFollowingCount() {
@@ -1039,29 +1098,31 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
             removeHistoryRows();
             return;
         }
-        int headerIndex = mAdapter.indexOf(R.string.home_history);
-        if (headerIndex == -1) mAdapter.add(getRecommendHeaderIndex(), R.string.home_history);
+        if (renew) {
+            mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
+            mHistoryRow = new ListRow(mHistoryAdapter);
+        }
         List<History> items = History.getForDisplay();
-        int historyIndex = getHistoryIndex();
-        int recommendIndex = getRecommendIndex();
-        boolean exist = recommendIndex - historyIndex == 2;
-        if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        if ((items.isEmpty() && exist) || (renew && exist)) mAdapter.removeItems(historyIndex, 1);
-        if ((!items.isEmpty() && !exist) || (renew && exist)) mAdapter.add(historyIndex, new ListRow(mHistoryAdapter));
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
+        boolean exist = isHistoryRowAt(0);
+        if (items.isEmpty()) {
+            if (exist) mAdapter.removeItems(0, 1);
+            return;
+        }
+        // 推荐行尚未出内容时由历史行顶上，首屏仍然只有一条横向卡片行。
+        if (!exist && mAdapter.indexOf("progress") == -1 && mAdapter.size() == 0) mAdapter.add(mHistoryRow);
+    }
+
+    private boolean isHistoryRowAt(int index) {
+        return index >= 0 && index < mAdapter.size()
+                && mAdapter.get(index) instanceof ListRow
+                && ((ListRow) mAdapter.get(index)).getAdapter() == mHistoryAdapter;
     }
 
     private void removeHistoryRows() {
-        int headerIndex = mAdapter.indexOf(R.string.home_history);
-        if (headerIndex == -1) return;
-        int recommendIndex = mAdapter.indexOf(R.string.home_recommend);
-        mAdapter.removeItems(headerIndex, recommendIndex - headerIndex);
+        if (isHistoryRowAt(0)) mAdapter.removeItems(0, 1);
         mHistoryAdapter.clear();
         mPresenter.setDelete(false);
-    }
-
-    private int getRecommendHeaderIndex() {
-        return mAdapter.indexOf(R.string.home_recommend);
     }
 
     private void setHistoryDelete(boolean delete) {
@@ -1083,18 +1144,10 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void performClearHistory() {
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        if (isHistoryRowAt(0)) mAdapter.removeItems(0, 1);
         History.deleteForDisplay();
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
-    }
-
-    private int getHistoryIndex() {
-        return mAdapter.indexOf(R.string.home_history) + 1;
-    }
-
-    private int getRecommendIndex() {
-        return mAdapter.indexOf(R.string.home_recommend) + 1;
     }
 
     private void setLogo() {
@@ -1242,24 +1295,98 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private boolean isCurrentCategory(Class item) {
-        return item != null && item.equals(mCurrentType) && mFolder != null && mFolder.isAdded() && !mFolder.isHidden() && isCategoryVisible();
+        return item != null && item.equals(mCurrentType);
     }
 
     private boolean isFilterVisible() {
-        return isCategoryVisible() && mCurrentType.getFilter();
+        return mHomeFilterVisible || (isCategoryVisible() && mCurrentType != null && mCurrentType.getFilter());
     }
 
     private void updateFilter(Class item) {
         if (item == null || item.isHome() || !isCurrentCategory(item)) return;
-        item.setFilter(!item.getFilter());
-        mFolder.toggleFilter(item.getFilter());
-        int position = mTypeAdapter.indexOf(item);
-        if (position >= 0) mTypeAdapter.notifyItemRangeChanged(position, 1);
+        if (isCategoryVisible() && mFolder != null) {
+            item.setFilter(!item.getFilter());
+            mFolder.toggleFilter(item.getFilter());
+            int position = mTypeAdapter.indexOf(item);
+            if (position >= 0) mTypeAdapter.notifyItemRangeChanged(position, 1);
+            return;
+        }
+        // 首页横滑模式：对齐 CatTV，选中当前分类按确认键展开/收起多行筛选面板
+        if (mHomeFilterVisible) hideHomeFilter(true);
+        else showHomeFilter(item);
+    }
+
+    private ListRow getHomeFilterRow(Filter filter) {
+        FilterPresenter presenter = new FilterPresenter(filter.getKey());
+        ArrayObjectAdapter adapter = new ArrayObjectAdapter(presenter);
+        presenter.setOnClickListener((key, item) -> selectHomeFilter(adapter, key, item));
+        adapter.setItems(filter.getValue(), null);
+        return new ListRow(adapter);
+    }
+
+    private void showHomeFilter(Class item) {
+        if (item == null || mHomeFilterAdapter == null || mBinding == null) return;
+        mHomeFilters = Cache.copy(item.getTypeId());
+        if (mHomeFilters.isEmpty()) {
+            Notify.show(R.string.home_filter_empty);
+            return;
+        }
+        mHomeFilterExtend.clear();
+        for (Filter filter : mHomeFilters) {
+            if (filter.getInit() != null) {
+                filter.setSelected(filter.getInit());
+                mHomeFilterExtend.put(filter.getKey(), filter.getInit());
+            }
+        }
+        mHomeFilterAdapter.clear();
+        for (Filter filter : mHomeFilters) mHomeFilterAdapter.add(getHomeFilterRow(filter));
+        mHomeFilterVisible = true;
+        item.setFilter(true);
+        mBinding.heroBlock.setVisibility(View.GONE);
+        mBinding.filterPanel.setVisibility(View.VISIBLE);
+        updateFilterFocusChain(true);
+        mBinding.filterPanel.post(() -> {
+            if (mHomeFilterVisible) mBinding.filterPanel.setSelectedPosition(0);
+        });
+        mBinding.filterPanel.requestFocus();
+    }
+
+    private void hideHomeFilter(boolean restoreFocus) {
+        if (!mHomeFilterVisible) return;
+        mHomeFilterVisible = false;
+        if (mCurrentType != null) mCurrentType.setFilter(false);
+        mBinding.filterPanel.setVisibility(View.GONE);
+        mBinding.heroBlock.setVisibility(View.VISIBLE);
+        mHomeFilterAdapter.clear();
+        updateFilterFocusChain(false);
+        if (restoreFocus) mBinding.typeRecycler.requestFocus();
+    }
+
+    private void updateFilterFocusChain(boolean filterVisible) {
+        int upId = filterVisible ? R.id.filterPanel : R.id.title;
+        int downId = filterVisible ? R.id.filterPanel : R.id.typeRecycler;
+        for (int i = 0; i < mBinding.typeRecycler.getChildCount(); i++) {
+            View child = mBinding.typeRecycler.getChildAt(i);
+            if (child != null) child.setNextFocusUpId(upId);
+        }
+        for (int i = 0; i < mBinding.toolbar.getChildCount(); i++) {
+            View child = mBinding.toolbar.getChildAt(i);
+            if (child != null && child.isFocusable()) child.setNextFocusDownId(downId);
+        }
+    }
+
+    private void selectHomeFilter(ArrayObjectAdapter adapter, String key, Value item) {
+        for (int i = 0; i < adapter.size(); i++) ((Value) adapter.get(i)).setSelected(item);
+        adapter.notifyArrayItemRangeChanged(0, adapter.size());
+        if (item.isSelected()) mHomeFilterExtend.put(key, item.getV());
+        else mHomeFilterExtend.remove(key);
+        if (mCurrentType != null) loadCategoryIntoHome(mCurrentType);
     }
 
     @Override
     public void closeFilter() {
-        if (isFilterVisible()) updateFilter(mCurrentType);
+        if (mHomeFilterVisible) hideHomeFilter(true);
+        else if (isFilterVisible()) updateFilter(mCurrentType);
     }
 
     @Override
@@ -1282,31 +1409,36 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
                 return;
             }
         }
-        Result result = mHomeResult == null || mHomeResult.getTypes().isEmpty() ? mResult : mHomeResult;
-        com.fongmi.android.tv.ui.helper.ActivityLauncher.startVodWithIndex(this, "com.fongmi.android.tv.ui.activity.VodActivity", getHome().getKey(), result, result.getTypes().indexOf(item));
+        loadCategoryIntoHome(item);
     }
 
     @Override
     public void onItemClick(Class item) {
         mTypeSelectionFromTouch = false;
-        if (item.isHome()) showHomeContent();
-        else if (isCurrentCategory(item)) updateFilter(item);
+        if (isCurrentCategory(item)) updateFilter(item);
         else {
             mBinding.typeRecycler.removeCallbacks(mTypeSwitch);
-            showCategoryContent(item, true);
+            loadCategoryIntoHome(item);
         }
     }
 
     @Override
     public void onRefresh(Class item) {
-        if (item.isHome()) onRefresh();
-        else if (mFolder != null && item.equals(mCurrentType)) mFolder.onRefresh();
+        if (item.equals(mCurrentType)) loadCategoryIntoHome(item);
     }
 
     @Override
     public void onLongPress(Class item) {
         if (item == null || item.isHome() || !isCurrentCategory(item)) return;
-        mFolder.resetFilter();
+        if (isCategoryVisible() && mFolder != null) {
+            mFolder.resetFilter();
+            return;
+        }
+        if (mHomeFilterExtend.isEmpty()) return;
+        mHomeFilterExtend.clear();
+        if (mHomeFilterVisible) showHomeFilter(item);
+        loadCategoryIntoHome(item);
+        Notify.show(R.string.filter_reset);
     }
 
     @Override
@@ -1333,7 +1465,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     public void onItemDelete(History item) {
         mHistoryAdapter.remove(item.deleteDisplayItem());
         if (mHistoryAdapter.size() > 0) return;
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        if (isHistoryRowAt(0)) mAdapter.removeItems(0, 1);
         mPresenter.setDelete(false);
     }
 
@@ -1432,7 +1564,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (KeyUtil.isMenuKey(event)) {
-            if (isCategoryVisible()) updateFilter(mCurrentType);
+            if (mHomeFilterVisible || isCategoryVisible()) updateFilter(mCurrentType);
             else onHomeMenuKey();
             return true;
         }
@@ -1453,7 +1585,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.typeRecycler.hasFocus()) return requestTitleFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && mBinding.typeRecycler.hasFocus()) return requestContentFocus();
         if (KeyUtil.isActionDown(event) & KeyUtil.isUpKey(event) && mBinding.recycler.hasFocus() && mBinding.typeRecycler.getVisibility() == View.VISIBLE) updateToolbarVisibility(true);
-        if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return requestHomeFocus();
+        if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.livePill) return requestHomeFocus();
         return super.dispatchKeyEvent(event);
     }
 
@@ -1492,11 +1624,11 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     private boolean requestTitleFocus() {
         updateToolbarVisibility(true);
-        mBinding.title.setFocusable(true);
-        return mBinding.title.requestFocus();
+        return mBinding.livePill.requestFocus();
     }
 
     private boolean requestHomeFocus() {
+        if (mHomeFilterVisible) return mBinding.filterPanel.requestFocus();
         if (mBinding.typeRecycler.getVisibility() == View.VISIBLE) return mBinding.typeRecycler.requestFocus();
         return requestContentFocus();
     }
@@ -1506,6 +1638,7 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private boolean requestContentFocus() {
+        if (mHomeFilterVisible) return mBinding.filterPanel.requestFocus();
         if (isCategoryVisible()) {
             invalidatePendingFocusRequests();
             if (mFolder == null) return false;
@@ -1560,6 +1693,10 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
 
     @Override
     protected void onBackInvoked() {
+        if (mHomeFilterVisible) {
+            hideHomeFilter(true);
+            return;
+        }
         if (mWeb != null && mWeb.isVisible() && mWeb.handleBack()) {
             return;
         } else if (mWeb != null && mWeb.isVisible() && consumeTvFullscreenBack()) {
@@ -1583,13 +1720,13 @@ public class HomeActivityTv extends BaseActivity implements ExitConfirmDialog.Li
     }
 
     private void selectHomeType() {
-        if (mTypeAdapter.getItemCount() == 0 || !mTypeAdapter.get(0).isHome()) {
+        if (mTypeAdapter.getItemCount() == 0) {
             showHomeContent();
             return;
         }
         mBinding.typeRecycler.setSelectedPosition(0);
         mBinding.typeRecycler.requestFocus();
-        showHomeContent();
+        scheduleTypeSwitch(0);
     }
 
     private boolean consumeTvFullscreenBack() {

@@ -11,33 +11,45 @@ import com.fongmi.android.tv.bean.Style;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterVodListTvBinding;
 import com.fongmi.android.tv.databinding.AdapterVodOvalTvBinding;
+import com.fongmi.android.tv.databinding.AdapterVodRectHomeTvBinding;
 import com.fongmi.android.tv.databinding.AdapterVodRectTvBinding;
 import com.fongmi.android.tv.ui.base.BaseVodHolderTv;
 import com.fongmi.android.tv.bean.ViewType;
 import com.fongmi.android.tv.ui.holder.tv.VodListHolderTv;
 import com.fongmi.android.tv.ui.holder.tv.VodOvalHolderTv;
 import com.fongmi.android.tv.ui.holder.tv.VodRectHolderTv;
+import com.fongmi.android.tv.ui.holder.tv.VodRectHomeHolderTv;
 
 public class VodPresenter extends Presenter {
 
     private final OnClickListener listener;
     private final Style style;
     private final int[] size;
+    private final boolean homeCard;
 
     public VodPresenter(OnClickListener listener) {
         this(listener, Style.rect());
     }
 
     public VodPresenter(OnClickListener listener, Style style) {
-        this.listener = listener;
-        this.style = style;
-        this.size = Product.getSpec(style);
+        this(listener, style, Product.getSpec(style), false);
     }
 
     public VodPresenter(OnClickListener listener, Style style, int[] size) {
+        this(listener, style, size, false);
+    }
+
+    /** TV 首页 Hero 卡片：横版布局 + 焦点上报，其余页面保持原样。 */
+    public VodPresenter(OnClickListener listener, Style style, boolean homeCard) {
+        this(listener, style, Product.getSpec(style), homeCard);
+    }
+
+    /** 指定卡片像素尺寸（用于 TV 首页对齐 CatTV 的 150×100dp 3:2 横卡）。 */
+    public VodPresenter(OnClickListener listener, Style style, int[] size, boolean homeCard) {
         this.listener = listener;
         this.style = style;
         this.size = size;
+        this.homeCard = homeCard;
     }
 
     public interface OnClickListener {
@@ -45,11 +57,18 @@ public class VodPresenter extends Presenter {
         void onItemClick(Vod item);
 
         boolean onLongClick(Vod item);
+
+        /** 卡片获得遥控器焦点（仅首页 Hero 卡片上报）；默认忽略。 */
+        default void onItemFocused(Vod item) {
+        }
     }
 
     @NonNull
     @Override
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
+        if (homeCard && style.getViewType() == ViewType.RECT) {
+            return new VodRectHomeHolderTv(AdapterVodRectHomeTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
+        }
         return switch (style.getViewType()) {
             case ViewType.LIST -> new VodListHolderTv(AdapterVodListTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
             case ViewType.OVAL -> new VodOvalHolderTv(AdapterVodOvalTvBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);

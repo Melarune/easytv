@@ -35,10 +35,11 @@ public class HistoryPresenter extends Presenter {
     }
 
     private void setLayoutSize() {
-        int space = ResUtil.dp2px(48) + ResUtil.dp2px(16 * (Product.getColumn() - 1));
+        // 对齐 CatTV TV 首页：最近观看与推荐行统一 3:2 横版卡片，左边距 32dp、卡片间距 20dp。
+        int space = ResUtil.dp2px(64) + ResUtil.dp2px(20 * (Product.getColumn() - 1));
         int base = ResUtil.getScreenWidth() - space;
         width = base / Product.getColumn();
-        height = (int) (width / 0.75f);
+        height = (int) (width / 1.5f);
     }
 
     public boolean isDelete() {

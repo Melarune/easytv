@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV Hero 胶囊（LIVE / 分类 tab）：对齐 CatTV，未选中透明无底，选中浅灰实心，聚焦近白。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#E6FFFFFF" />
+            <corners android:radius="24dp" />
+            <padding android:bottom="6dp" android:left="14dp" android:right="14dp" android:top="6dp" />
+        </shape>
+    </item>
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#73FFFFFF" />
+            <corners android:radius="24dp" />
+            <padding android:bottom="6dp" android:left="14dp" android:right="14dp" android:top="6dp" />
+        </shape>
+    </item>
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#73FFFFFF" />
+            <corners android:radius="24dp" />
+            <padding android:bottom="6dp" android:left="14dp" android:right="14dp" android:top="6dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#40000000" />
+            <corners android:radius="24dp" />
+            <padding android:bottom="6dp" android:left="14dp" android:right="14dp" android:top="6dp" />
+        </shape>
+    </item>
+</selector>

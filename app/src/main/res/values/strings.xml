@@ -26,6 +26,7 @@
     <string name="detail_actor">Actor: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_content">Summary: <xliff:g name="name">%s</xliff:g></string>
     <string name="detail_desc">Summary</string>
+    <string name="detail_line_episode">Line / Episodes</string>
     <string name="detail_episode">Episode</string>
     <string name="detail_episode_season_context">Season %1$d</string>
     <string name="detail_episode_reverse">Reverse</string>
@@ -3280,4 +3281,5 @@
     <string name="control_episode_column_double">Double</string>
     <string name="control_episode_column_single">Single</string>
     <string name="control_compact_episode_title">Compact title</string>
+    <string name="home_filter_empty">No filter options for this category</string>
 </resources>

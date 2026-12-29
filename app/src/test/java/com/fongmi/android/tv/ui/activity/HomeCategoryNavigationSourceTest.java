@@ -22,14 +22,13 @@ public class HomeCategoryNavigationSourceTest {
     }
 
     @Test
-    public void homeTypeIsPrependedOnlyWhenDefaultVodLoadingIsEnabled() throws Exception {
+    public void homeTypeIsNotSynthesized() throws Exception {
         String source = homeActivity();
         String setTypes = method(source, "private void setTypes(Result result)", "private void updateTypeRecyclerVisibility()");
 
-        assertTrue("home type must use the existing synthetic home id", source.contains("home.setTypeId(\"home\");"));
-        assertTrue("home type must use the localized home label", source.contains("home.setTypeName(getString(R.string.home));"));
-        assertTrue("default VOD loading must gate the synthetic home item", setTypes.contains("if (SettingSource.current().getBoolean(\"home_vod_auto_load\", true)) items.add(createHomeType());"));
-        assertTrue("source categories must follow the home item", setTypes.indexOf("items.add(createHomeType())") < setTypes.indexOf("items.addAll(result.getTypes())"));
+        assertFalse("TV home must not prepend a synthetic home category", source.contains("home.setTypeId(\"home\");"));
+        assertFalse("TV home must not create a synthetic home item", source.contains("createHomeType()"));
+        assertTrue("default VOD loading must gate the site categories", setTypes.contains("if (SettingSource.current().getBoolean(\"home_vod_auto_load\", true)) items.addAll(result.getTypes());"));
     }
 
     @Test
@@ -42,9 +41,9 @@ public class HomeCategoryNavigationSourceTest {
 
         assertTrue("type selection must schedule a content switch from focus", initEvent.contains("scheduleTypeSwitch(position);"));
         assertTrue("rapid D-pad movement must debounce category loads", schedule.contains("postDelayed(mTypeSwitch, TYPE_SWITCH_DELAY_MS)"));
-        assertTrue("home focus must restore the existing home content", switchType.contains("if (item.isHome()) showHomeContent();"));
-        assertTrue("category focus must show the category inline", switchType.contains("else showCategoryContent(item);"));
+        assertTrue("category focus must reuse the home horizontal card row", switchType.contains("loadCategoryIntoHome(mTypeAdapter.get(position));"));
         assertFalse("OK on a category must not launch a second activity", click.contains("VodActivity.start"));
+        assertTrue("OK on an inactive category must load it into the home row", click.contains("loadCategoryIntoHome(item);"));
         assertTrue("OK on an active category must retain filter behavior", click.contains("updateFilter(item);"));
     }
 
@@ -73,24 +72,20 @@ public class HomeCategoryNavigationSourceTest {
         assertTrue("folder fragments must forward content-edge navigation through a host contract", folder.contains("interface CategoryEdgeHost") && forwardEdge.contains("host.onCategoryContentHorizontalEdge(mType, contentRow, towardEnd);"));
         assertTrue("nested folder pages must not switch the top-level category", forwardEdge.contains("if (getChildFragmentManager().getBackStackEntryCount() > 0) return;"));
         assertTrue("right and left edges must select the adjacent category in opposite directions", adjacent.contains("int target = position + (towardEnd ? 1 : -1);"));
-        assertTrue("the synthetic home item must not be treated as an adjacent category", adjacent.contains("candidate.isHome()"));
+        assertTrue("every real site category may be an adjacent category", adjacent.contains("return mTypeAdapter.get(target);"));
         assertTrue("every cross-category edge must return to the adjacent category button", edge.contains("focusCategoryButton(item);") && !edge.contains("focusFirstCard(item);"));
         assertTrue("cross-category focus must not vary with default VOD loading", !edge.contains("SettingSource.current().getBoolean(\"home_vod_auto_load\", true)") && !edge.contains("contentRow == 0"));
-        assertTrue("cached category pages must be visible before receiving the first-card request", adjacent.contains("getSupportFragmentManager().executePendingTransactions();") && adjacent.contains("mFolder.requestContentFocus(0, focusGeneration);"));
     }
 
     @Test
-    public void edgeSwitchCompletesCategoryBeforeRevealingHeaderAndRestoringFocus() throws Exception {
+    public void edgeSwitchKeepsTheHomeHorizontalCardRow() throws Exception {
         String home = homeActivity();
         String edge = method(home, "public void onCategoryContentHorizontalEdge(Class item, int contentRow, boolean towardEnd)", "private Class getAdjacentCategory(Class item, boolean towardEnd)");
-        String focus = method(home, "private void focusCategoryButton(Class item)", "private void showHomeContent()");
+        String focus = method(home, "private void focusCategoryButton(Class item)", "private void invalidatePendingFocusRequests()");
 
         assertTrue("edge navigation must use the adjacent category button path", edge.contains("focusCategoryButton(item);"));
-        assertTrue("the category transaction must complete before the callback checks the new page", focus.contains("getSupportFragmentManager().executePendingTransactions();"));
-        assertTrue("the callback must reject stale or unfinished category switches", focus.contains("!isCurrentCategory(item)"));
-        assertTrue("the type row must be shown before restoring button focus", focus.indexOf("mBinding.typeRecycler.setVisibility(View.VISIBLE);") < focus.indexOf("mBinding.typeRecycler.setSelectedPosition(position, holder ->"));
-        assertTrue("the switched category must explicitly return to its first row", focus.contains("mFolder.scrollContentToTop(generation);"));
-        assertTrue("a stale holder callback must not steal focus", focus.contains("mBinding.typeRecycler.getSelectedPosition() == position"));
+        assertTrue("the switched category must load into the home horizontal row", focus.contains("loadCategoryIntoHome(item);"));
+        assertTrue("the adjacent category button must stay selected", focus.contains("mBinding.typeRecycler.setSelectedPosition(position);"));
     }
 
     @Test
@@ -98,14 +93,9 @@ public class HomeCategoryNavigationSourceTest {
         String home = homeActivity();
         String folder = read(source("main", "java", "com", "fongmi", "android", "tv", "ui", "fragment", "tv", "FolderFragmentTv.java"));
         String type = read(source("main", "java", "com", "fongmi", "android", "tv", "ui", "fragment", "tv", "TypeFragmentTv.java"));
-        String focus = method(home, "private void focusCategoryButton(Class item)", "private void invalidatePendingFocusRequests()");
         String invalidate = method(home, "private void invalidatePendingFocusRequests()", "private void showHomeContent()");
         String pause = method(home, "protected void onPause()", "protected void onBackInvoked()");
 
-        assertTrue("home category focus must allocate a unique generation", focus.contains("final int generation = ++focusGeneration;"));
-        assertTrue("home category focus must reject stale callbacks", focus.contains("if (generation != focusGeneration) return;"));
-        assertTrue("home category focus must pass its generation to the folder", focus.contains("mFolder.scrollContentToTop(generation);"));
-        assertTrue("the holder callback must reject a stale generation", focus.contains("generation != focusGeneration"));
         assertTrue("home invalidation must remove the exact pending runnable", invalidate.contains("removeCallbacks(mPendingCategoryFocus)"));
         assertTrue("home invalidation must advance the generation", invalidate.contains("focusGeneration++"));
         assertTrue("pause must invalidate pending home focus", pause.contains("invalidatePendingFocusRequests();"));
@@ -136,10 +126,10 @@ public class HomeCategoryNavigationSourceTest {
         String updateFilter = method(source, "private void updateFilter(Class item)", "public void closeFilter()");
         String toggleFilter = method(folder, "public void toggleFilter(boolean visible)", "public boolean requestContentFocus()");
 
-        assertTrue("OK must synchronously target the focused category", click.contains("showCategoryContent(item, true);"));
+        assertTrue("OK must synchronously target the focused category", click.contains("loadCategoryIntoHome(item);"));
         assertTrue("OK may toggle immediately only when that category is committed", click.contains("else if (isCurrentCategory(item)) updateFilter(item);"));
         assertFalse("OK must not toggle whichever folder happened to be current", click.contains("else updateFilter(item);"));
-        assertTrue("OK must finish an already queued category transaction instead of adding it twice", showCategory.contains("getSupportFragmentManager().executePendingTransactions();"));
+        assertTrue("showCategoryContent must keep its fragment transaction guard", showCategory.contains("getSupportFragmentManager().executePendingTransactions();"));
         assertTrue("filter changes must wait for the target fragment transaction", showCategory.contains("if (toggleFilter && target == mFolder && isCurrentCategory(item)) updateFilter(item);"));
         assertTrue("the filter helper must reject a stale category", updateFilter.contains("!isCurrentCategory(item)"));
         assertTrue("a new folder must retain filter intent until its child exists", toggleFilter.contains("pendingFilterVisible = visible;"));

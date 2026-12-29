@@ -7,10 +7,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.bean.Cache;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.databinding.AdapterTypeTvBinding;
-import com.fongmi.android.tv.utils.ResUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,15 +55,11 @@ public class TypeAdapterTv extends RecyclerView.Adapter<TypeAdapterTv.ViewHolder
         holder.binding.getRoot().setSelected(item.isSelected());
         holder.binding.getRoot().setNextFocusUpId(R.id.title);
         holder.binding.getRoot().setNextFocusDownId(R.id.recycler);
-        holder.binding.text.setCompoundDrawablePadding(ResUtil.dp2px(4));
-        holder.binding.text.setCompoundDrawablesWithIntrinsicBounds(0, 0, getIcon(item), 0);
+        // 对齐 CatTV：首页分类胶囊只显示文字与选中态，不附加筛选箭头。
+        holder.binding.text.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
         holder.binding.text.setListener(() -> mListener.onRefresh(item));
         holder.binding.text.setLongPressListener(() -> mListener.onLongPress(item));
         holder.binding.getRoot().setOnClickListener(v -> mListener.onItemClick(item));
-    }
-
-    private int getIcon(Class item) {
-        return Cache.get(item).isEmpty() ? 0 : item.getFilter() ? R.drawable.ic_vod_filter_off : R.drawable.ic_vod_filter_on;
     }
 
     public interface OnClickListener {

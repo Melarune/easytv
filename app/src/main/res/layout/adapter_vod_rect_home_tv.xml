@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV 首页专用横版卡片：16:9 图 + 图下居中标题 + 白色焦点框（参考图样式）。
+     与 adapter_vod_rect_tv 的区别只在外观，ID 保持一致以便复用 holder 逻辑。 -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:foreground="@drawable/selector_tv_home_card">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/image"
+        android:layout_width="match_parent"
+        android:layout_height="100dp"
+        android:background="?attr/colorSurfaceContainer"
+        app:shapeAppearanceOverlay="@style/Vod.Grid" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/year"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/shape_vod_year"
+        android:singleLine="true"
+        android:textColor="?attr/webhtvColorOnWallpaper"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:text="2022"
+        tools:visibility="visible" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/site"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="@drawable/shape_vod_site"
+        android:singleLine="true"
+        android:textColor="?attr/webhtvColorOnWallpaper"
+        android:textSize="14sp"
+        android:visibility="gone"
+        tools:text="泥巴"
+        tools:visibility="visible" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/remark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_above="@id/name"
+        android:background="@drawable/shape_vod_remark"
+        android:ellipsize="marquee"
+        android:singleLine="true"
+        android:textColor="?attr/webhtvColorOnWallpaper"
+        android:textSize="14sp"
+        tools:text="1080p" />
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/image"
+        android:layout_alignStart="@id/image"
+        android:layout_alignEnd="@id/image"
+        android:ellipsize="marquee"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:singleLine="true"
+        android:textColor="@color/white"
+        android:textSize="13sp"
+        tools:text="蜘蛛人" />
+
+</RelativeLayout>

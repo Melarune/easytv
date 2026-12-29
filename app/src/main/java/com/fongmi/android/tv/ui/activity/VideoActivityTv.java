@@ -1855,6 +1855,8 @@ private boolean runtimeSourceOnly;
             return true;
         });
         mBinding.video.setOnClickListener(view -> onVideo());
+        mBinding.detailPlay.setOnClickListener(view -> onVideo());
+        mBinding.detailLine.setOnClickListener(view -> onDetailLine());
         mBinding.change1.setOnClickListener(view -> onChange());
         mBinding.change1.setOnLongClickListener(view -> {
             onGlobalSearch();
@@ -3242,14 +3244,14 @@ private boolean runtimeSourceOnly;
         mBinding.shortDisplay.setVisibility(hide ? View.GONE : View.VISIBLE);
         mBinding.change1.setVisibility(hide ? View.VISIBLE : View.GONE);
         mBinding.searchDetail.setVisibility(hide ? View.GONE : View.VISIBLE);
-        mBinding.keep.setNextFocusLeftId(hide ? R.id.change1 : R.id.searchDetail);
+        mBinding.keep.setNextFocusLeftId(R.id.detailLine);
         mBinding.following.setNextFocusLeftId(R.id.keep);
     }
 
     private void setTmdbRematchVisible(boolean visible) {
         mBinding.tmdbRematch.setVisibility(visible ? View.VISIBLE : View.GONE);
-        mBinding.searchDetail.setNextFocusRightId(R.id.keep);
-        mBinding.change1.setNextFocusRightId(R.id.keep);
+        mBinding.searchDetail.setNextFocusRightId(R.id.detailLine);
+        mBinding.change1.setNextFocusRightId(R.id.detailLine);
         mBinding.keep.setNextFocusRightId(R.id.following);
         mBinding.following.setNextFocusRightId(visible ? R.id.tmdbRematch : View.NO_ID);
         mBinding.tmdbRematch.setNextFocusLeftId(R.id.following);
@@ -3388,16 +3390,9 @@ private boolean runtimeSourceOnly;
     }
 
     private int getTmdbOverviewMaxLines(TextView view, android.text.Layout layout) {
-        int rowTop = mBinding.row2.getTop();
-        int viewTop = view.getTop();
-        int verticalPadding = view.getCompoundPaddingTop() + view.getCompoundPaddingBottom();
-        int available = rowTop - viewTop - verticalPadding - ResUtil.dp2px(TMDB_OVERVIEW_ROW_GAP_DP + TMDB_OVERVIEW_BOTTOM_GUARD_DP);
-        int maxLines = 0;
-        for (int i = 0; i < layout.getLineCount(); i++) {
-            if (layout.getLineBottom(i) > available) break;
-            maxLines = i + 1;
-        }
-        return Math.max(1, maxLines);
+        // Hero 右下简介块固定 5 行（与 activity_video_tv.xml 的 maxLines 一致），
+        // 不再按旧详情列的 row2 位置夹取。
+        return 5;
     }
 
     private boolean isTextTruncated(TextView view) {
@@ -5316,6 +5311,17 @@ private boolean runtimeSourceOnly;
 
     private void onChange() {
         checkSearch(true);
+    }
+
+    /** 「线路 / 选集」胶囊：把焦点送到下方线路行（无线路时选集区），不改变选中线路/集数。 */
+    private void onDetailLine() {
+        if (mBinding.flag.getVisibility() == View.VISIBLE && mFlagAdapter != null && mFlagAdapter.getItemCount() > 0) {
+            mBinding.flag.requestFocus();
+        } else if (mBinding.episodeContainer.getVisibility() == View.VISIBLE && mBinding.episode.getVisibility() == View.VISIBLE) {
+            mBinding.episode.requestFocus();
+        } else if (mBinding.episodeHeader.getVisibility() == View.VISIBLE) {
+            mBinding.episodeTitle.requestFocus();
+        }
     }
 
     private void onFullscreen() {
@@ -9106,6 +9112,9 @@ private boolean runtimeSourceOnly;
 
     private void setFullscreen(boolean fullscreen) {
         this.fullscreen = fullscreen;
+        // Hero 详情层锚在父布局左/右下，不再靠旧锚点被全屏视频推出屏幕，必须显式收起/恢复。
+        if (fullscreen) setVideoDetailsVisible(false);
+        else if (!mAudioStageVisible) setVideoDetailsVisible(true);
         PlayerButtonSetting.apply(mBinding.control.action.fullscreen, PlayerButtonSetting.FULLSCREEN, !fullscreen);
         mBinding.control.action.fullscreen.setText(R.string.play_fullscreen);
         applyActionButtonVisibility();
@@ -11623,6 +11632,7 @@ private void setVideoDetailsVisible(boolean visible) {
         // 简介区必须跟着一起收：沉浸音频/纯音频播放时它叠在播放器右侧，不收会在音频面板旁边
         // 留一块详情文本。影视原生此前没有内容所以看不出来，现在它真的有文字了。
         mBinding.tmdbOverview.setVisibility(visible && !TextUtils.isEmpty(mBinding.tmdbOverview.getText()) ? View.VISIBLE : View.GONE);
+        mBinding.detailPlay.setVisibility(value);
         mBinding.row2.setVisibility(value);
         mBinding.scroll.setVisibility(value);
     }
